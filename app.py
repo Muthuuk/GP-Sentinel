@@ -21,6 +21,7 @@ from gpsentinel.synthetic import practice
 from gpsentinel.trace import REQUIREMENTS
 
 VIRTUALMDT_URL = "https://virtualmdt-rx.onrender.com"
+DOI = "10.5281/zenodo.25505504"      # Zenodo DOI of the v0.1.0 release
 PATIENTS = practice()                 # the invented practice, built once; each visitor gets their own copy of the season
 
 # Shared video for all the AI agent apps (why AI agents, benefits and safety, with Trust-Sentinel). "" hides it.
@@ -262,7 +263,8 @@ def build() -> gr.Blocks:
 
             # ---------------------------------------------------------- GOVERNANCE
             with gr.Tab("About and governance", id="gov"):
-                gr.Markdown(f"### Safety by design\nGP-Sentinel v{__version__}. Hazards and the controls in this version:")
+                gr.Markdown(f"### Safety by design\nGP-Sentinel v{__version__} · Cite as: Ramachandran, M. (2026). GP-Sentinel. "
+                            f"Zenodo. [https://doi.org/{DOI}](https://doi.org/{DOI})\n\nHazards and the controls in this version:")
                 gr.Dataframe(HAZARDS, wrap=True, interactive=False)
                 gr.Markdown("### Requirements and the test that checks each one (V model)")
                 gr.Dataframe(pd.DataFrame(REQUIREMENTS, columns=["id", "requirement", "hazard", "test"]), wrap=True, interactive=False)

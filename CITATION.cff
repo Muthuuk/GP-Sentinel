@@ -5,6 +5,7 @@ type: software
 version: "0.1.0"
 date-released: 2026-12-21
 license: MIT
+doi: "10.5281/zenodo.25505504"
 repository-code: "https://github.com/Muthuuk/GP-Sentinel"
 url: "https://gp-sentinel.onrender.com"
 authors:
