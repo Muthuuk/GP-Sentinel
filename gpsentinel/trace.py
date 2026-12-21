@@ -1,0 +1,19 @@
+"""Requirement-to-test tracing (the V model's horizontal links).
+
+Every requirement names the hazard it controls and the test that checks it. tests/test_trace.py
+fails if a named test does not exist, so requirements and tests cannot drift apart.
+"""
+REQUIREMENTS = [
+    # id, requirement, hazard, test in tests/
+    ("R1", "Eligibility comes from the dated season table, not from the AI", "H9", "test_eligibility_examples"),
+    ("R2", "Warn when the season table is unsigned or out of date", "H9", "test_table_warning"),
+    ("R3", "Invite, then at most two reminders 14 days apart, then the phone or letter list", "H4", "test_reminder_sequence"),
+    ("R4", "A patient who says no is never messaged again this season", "H4", "test_declined_never_messaged"),
+    ("R5", "Housebound and care home patients go to the home-visit list, never invited in", "H5", "test_housebound_to_home_visit"),
+    ("R6", "Patients with no mobile or email go straight to the phone or letter list", "H6", "test_no_contact_to_phone_list"),
+    ("R7", "No message reaches the outbox without staff approval", "H7", "test_unapproved_not_sent"),
+    ("R8", "Audit log changes are detected", "M6", "test_audit_tamper_detected"),
+    ("R9", "Vulnerable tiers follow the fixed, visible rules", "M1", "test_vulnerable_tiers"),
+    ("R10", "Only invented patients: references are SYN-, never NHS numbers", "H8", "test_synthetic_only"),
+    ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
+]

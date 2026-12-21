@@ -1,0 +1,16 @@
+# Render.com blueprint: gives GP-Sentinel a free permanent web address (gp-sentinel.onrender.com).
+# Render reads this file when you choose New -> Blueprint and pick this GitHub repository.
+# Free web services sleep after about 15 minutes without visitors; the next visit wakes them in about a minute.
+services:
+  - type: web
+    name: gp-sentinel
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: true            # redeploys by itself whenever GitHub changes
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9

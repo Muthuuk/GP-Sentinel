@@ -1,0 +1,8 @@
+# First release: flu vaccine tracker and practice registers
+GP-Sentinel v0.1.0 is the first working version of the GP surgery helper.
+- An invented practice of 2,000 patients, with a flu-eligible register and a vulnerable-patient register in three check-in tiers.
+- Flu vaccine tracker for the 2026 to 2027 season on a simulated practice clock: invites when each group opens, at most two reminders 14 days apart, then a phone or letter list; housebound and care home patients go to a home-visit list; anyone who says no is never messaged again.
+- Every week's messages are drafts until a staff member approves them, and approved messages go to an on-screen demo outbox only.
+- 3D uptake cards for each group against last season and the practice's own target.
+- Safety by design: hazard list, requirement-to-test table, audit log, and nine acceptance targets that must pass before release.
+Research demonstrator on invented data. Not a medical device. No message is ever sent.
