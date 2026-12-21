@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#EEF2F7;
+ background:radial-gradient(ellipse at 50% 20%,#2b3f5e 0%,#141c2b 72%)}
+canvas{position:absolute;inset:0;touch-action:pan-y;cursor:grab}
+.n,.a{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.n{font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000}.a{font-size:14px;font-weight:600;color:#DCE4EE;text-align:center;white-space:normal;width:104px;line-height:1.15}
+#tip{position:absolute;left:14px;top:12px;right:14px;font-size:16px;font-weight:600}
+@media(max-width:640px){.n{font-size:11px}.a{font-size:10px;width:52px}#tip{font-size:13px}}
+</style><body><div id="tip">Taller tower = more patients in that age band with a reading outside the usual range (%). Drag to turn.</div>
+<script src="__THREE__"></script><script>
+const D=__DATA__,T=window.THREE;let ren;try{ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){}
+if(!ren)document.getElementById('tip').textContent='This browser cannot show 3D. The same numbers are in the table below.';else{
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200),g=new T.Group(),tags=[];scene.add(g);document.body.prepend(ren.domElement);ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ scene.add(new T.HemisphereLight(0xe6efff,0x1b2638,2));const k=new T.DirectionalLight(0xffffff,2.8);k.position.set(5,9,7);scene.add(k);
+ const nx=D.tests.length,nz=D.bands.length,sx=1.7,sz=1.6,X=i=>(i-(nx-1)/2)*sx,Z=j=>(j-(nz-1)/2)*sz,top=Math.max(...D.values.flat(),1),HI=3;
+ const floor=new T.Mesh(new T.BoxGeometry(nx*sx+.4,.12,nz*sz+.4),new T.MeshStandardMaterial({color:0x33496b,roughness:.8}));floor.position.y=-.06;g.add(floor);
+ const lo=new T.Color('#8fb8e0'),hi=new T.Color('#2E75B6');
+ const tag=(c,t,x,y,z)=>{const e=document.createElement('div');e.className=c;e.textContent=t;document.body.append(e);tags.push([e,new T.Vector3(x,y,z)])};
+ // oldest band at the back, because its towers are tallest and would hide the others
+ D.values.slice().reverse().forEach((row,j)=>{row.forEach((v,i)=>{const h=Math.max(v/top*HI,.03),m=new T.Mesh(new T.BoxGeometry(.85,h,.85),new T.MeshStandardMaterial({color:lo.clone().lerp(hi,v/top),roughness:.45}));
+  m.position.set(X(i),h/2,Z(j));g.add(m);tag('n',v+'%',X(i),h+.24,Z(j))});tag('a',D.bands[nz-1-j],X(nx-1)+1.75,.1,Z(j))});
+ const SHORT=['BP','Oxygen','Hb','Chol.','Sugar','Kidney'];D.tests.forEach((t,i)=>tag('a',innerWidth<640?SHORT[i]:t,X(i),0,Z(nz-1)+1.35));
+ let yaw=innerWidth<640?-.1:-.32,drag=null,held=0,fixed=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=ren.domElement;
+ cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;held=1}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+ const size=()=>{const w=innerWidth,h=innerHeight;ren.setSize(w,h);cam.aspect=w/h;const d=Math.max(1,1.75/cam.aspect);w<640?cam.position.set(0,38,25):cam.position.set(0,13.9*d,14.2*d);cam.lookAt(.3,w<640?.2:.8,0);cam.updateProjectionMatrix()};
+ function draw(t){if(!innerWidth)return;g.rotation.y=fixed!==null?fixed:held||calm?yaw:yaw+Math.sin(t*.35)*.14;ren.render(scene,cam);const v=new T.Vector3();
+  tags.forEach(([e,p])=>{v.copy(p).applyMatrix4(g.matrixWorld).project(cam);e.style.left=(v.x+1)/2*innerWidth+'px';e.style.top=(1-v.y)/2*innerHeight+'px'})}
+ size();addEventListener('resize',size);let on=true;const loop=ms=>{if(on){draw(ms/1000);requestAnimationFrame(loop)}};requestAnimationFrame(loop);window.film=(a,t)=>{on=false;fixed=a;draw(t)}}
+</script></body></html>

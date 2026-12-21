@@ -35,13 +35,17 @@ def _accept(ticked: bool):
     return gr.update(visible=False), gr.update(visible=True)
 
 
-def open_gate(tool_name: str, banner: bool = True):
+def open_gate(tool_name: str, banner: bool = True, intro_html: str = "", intro_title: str = ""):
     """Call as the first line inside ``with gr.Blocks()``.
 
     Shows the notice and returns the (hidden) column that holds the rest of the tool. Everything
     created after this call goes inside that column until ``close_gate`` is called.
+    ``intro_html`` (for example the guided-tour video) is shown above the notice.
     """
     with gr.Column(visible=True) as gate:
+        if intro_html:
+            with gr.Accordion(intro_title, open=True):
+                gr.HTML(intro_html)
         gr.Markdown(notice_text(tool_name))
         ticked = gr.Checkbox(label="I have read and accept the points above.", value=False)
         go = gr.Button("Accept and continue", variant="primary")

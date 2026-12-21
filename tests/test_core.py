@@ -10,6 +10,8 @@ from gpsentinel.flu_rules import cohort_for, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, INVITED, PHONE, REMINDED1, REMINDED2, FluSeason
 from gpsentinel.registers import vulnerable_tier
 from gpsentinel.synthetic import practice
+from gpsentinel import results, view3d
+from gpsentinel.results import ACT, OK, WATCH
 
 
 def person(**kw):
@@ -125,3 +127,52 @@ def test_synthetic_only():
 def test_acceptance_targets():
     failed = [c for c, _, ok in evaluate() if not ok]
     assert not failed, failed
+
+
+@pytest.mark.parametrize("key,value,kw,expected", [
+    ("bp", (139, 89), {}, OK), ("bp", (140, 80), {}, WATCH), ("bp", (130, 90), {}, WATCH),
+    ("bp", (149, 89), dict(age=80), OK), ("bp", (150, 80), dict(age=80), WATCH),
+    ("bp", (180, 90), {}, ACT), ("bp", (150, 120), {}, ACT), ("bp", (88, 62), {}, WATCH),
+    ("spo2", 96, {}, OK), ("spo2", 95, {}, WATCH), ("spo2", 92, {}, WATCH), ("spo2", 91, {}, ACT),
+    ("hb", 120, {}, OK), ("hb", 119, {}, WATCH), ("hb", 129, dict(sex="M"), WATCH), ("hb", 99, {}, ACT),
+    ("chol", 3.9, {}, OK), ("chol", 4.0, {}, WATCH), ("chol", 7.5, {}, WATCH), ("chol", 7.6, {}, ACT),
+    ("hba1c", 41, {}, OK), ("hba1c", 42, {}, WATCH), ("hba1c", 75, {}, ACT),
+    ("egfr", 60, {}, OK), ("egfr", 59, {}, WATCH), ("egfr", 29, {}, ACT),
+])
+def test_result_boundaries(key, value, kw, expected):
+    assert results.status(key, value, person(**kw)) == expected
+
+
+def test_ranges_adults_only():
+    assert results.readable_by_rules(person(age=17)) and results.readable_by_rules(person(age=30, pregnant=True))
+    assert results.readable_by_rules(person(age=18)) == ""
+    import app
+    child = next(p for p in app.PATIENTS if p["age"] < 18)
+    _, body, graphs, table = app.show_results(child["nhs_ref"])
+    assert body == "" and graphs == "" and table.empty
+
+
+def test_pictures_match_table():
+    p = next(p for p in practice() if p["age"] >= 65)
+    last = results.table(p).iloc[:, -2]
+    body, graphs = view3d.body(p), view3d.graphs(p)
+    for r, shown in zip(results.latest(p), last):
+        assert r["value"] == shown and shown in body and f'{shown} <small>' in graphs
+    assert results.results_for(p) == results.results_for(p)      # same patient, same results every time
+
+
+def test_assets_are_local():
+    for f in ("body3d.html", "towers3d.html"):
+        html = (view3d.STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
+        assert "http://" not in html and "https://" not in html
+    assert (view3d.STATIC / "three.min.js").stat().st_size > 100_000
+    for name in ("gp-sentinel-tour", "ai-healthcare-overview"):
+        assert (view3d.MEDIA / f"{name}.mp4").stat().st_size > 100_000 and (view3d.MEDIA / f"{name}-poster.jpg").exists()
+
+
+def test_patient_text_cannot_break_the_picture():
+    assert "</script><b>" not in view3d._frame("body3d.html", {"x": "</script><b>"}, "t", 1).split("srcdoc=")[1][:200000].replace("&lt;", "<").split("const D=")[1].split(";")[0]
+
+
+def test_examples_exist():
+    assert len(results.examples(practice())) == 5

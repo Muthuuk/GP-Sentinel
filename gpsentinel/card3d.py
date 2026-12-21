@@ -38,6 +38,7 @@ CSS = """
 .gc .lbl{font-size:13px;line-height:1.3;color:#C9D3DF}
 .gc .verdict{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:700;
   background:var(--v);color:#101418}
+.gc .back b{color:#fff !important}
 .gc .back p{margin:2px 0;color:#DCE4EE}
 .gs-legend{margin:14px 8px 0;font-size:.95rem;color:#C9D3DF !important}
 @media (prefers-reduced-motion:reduce){.gc .turn{transition:none}}

@@ -15,5 +15,9 @@ REQUIREMENTS = [
     ("R8", "Audit log changes are detected", "M6", "test_audit_tamper_detected"),
     ("R9", "Vulnerable tiers follow the fixed, visible rules", "M1", "test_vulnerable_tiers"),
     ("R10", "Only invented patients: references are SYN-, never NHS numbers", "H8", "test_synthetic_only"),
+    ("R12", "Results are read by a fixed, visible table, with the right edge for every range", "H11", "test_result_boundaries"),
+    ("R13", "No colours for children or pregnant patients, whose ranges differ", "H11", "test_ranges_adults_only"),
+    ("R14", "3D body, graphs and table all show the same newest readings", "H11", "test_pictures_match_table"),
+    ("R15", "3D pictures and tour videos load from this app only, so they work on NHS networks", "H12", "test_assets_are_local"),
     ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
 ]

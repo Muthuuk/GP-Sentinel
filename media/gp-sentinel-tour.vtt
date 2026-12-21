@@ -1,0 +1,95 @@
+WEBVTT
+
+00:00.350 --> 00:04.444
+Welcome to GP-Sentinel, an AI agent helper for GP surgeries.
+
+00:04.444 --> 00:09.017
+This short tour shows you what it does, using an invented practice.
+
+00:09.817 --> 00:14.679
+When you open the app, read the notice, tick the box, and press Accept and continue.
+
+00:14.679 --> 00:18.383
+It is a research prototype, so never enter real patient details.
+
+00:19.183 --> 00:21.579
+The home page has seven large buttons.
+
+00:21.579 --> 00:23.659
+We will start with the first one:
+
+00:23.659 --> 00:24.983
+Health results in 3D.
+
+00:25.783 --> 00:27.952
+Choose an example patient from the list.
+
+00:27.952 --> 00:33.917
+The summary tells you, in plain English, which results are outside the usual range, and how they have changed.
+
+00:34.717 --> 00:36.571
+Here is the same patient in 3D.
+
+00:36.571 --> 00:39.502
+Each organ takes the colour of its newest result.
+
+00:39.502 --> 00:44.167
+Green is in the usual range, amber is outside it, and red needs prompt review.
+
+00:44.167 --> 00:45.483
+Drag to turn the body.
+
+00:46.283 --> 00:48.957
+Press any result, and the matching organ glows.
+
+00:48.957 --> 00:51.517
+A short note explains what the test measures.
+
+00:52.317 --> 00:54.820
+Below the body, every test has its own graph.
+
+00:54.820 --> 00:59.883
+The green band is the usual range, so you can see at a glance whether a result is drifting.
+
+01:00.683 --> 01:02.692
+These towers show the whole practice.
+
+01:02.692 --> 01:06.817
+A taller tower means more patients in that age group have a result to check.
+
+01:07.617 --> 01:08.810
+Next, the flu tracker.
+
+01:08.810 --> 01:12.876
+Move the practice clock forward a week, and the app drafts the invitations.
+
+01:12.876 --> 01:15.750
+Nothing goes out until a member of staff approves it.
+
+01:16.550 --> 01:21.876
+The 3D cards show how many people in each group have been vaccinated, compared with last season.
+
+01:21.876 --> 01:24.817
+Point at a card to turn it round and see the numbers.
+
+01:25.617 --> 01:30.983
+The practice registers list the patients who need the closest watch, with the reason next to each name.
+
+01:31.783 --> 01:39.645
+For a question about medicines, one button opens VirtualMDT-Rx, where a virtual team of experts checks a draft prescription.
+
+01:39.645 --> 01:41.483
+The clinician always decides.
+
+01:42.283 --> 01:49.383
+The governance page lists the hazards we have planned for, how each one is controlled, or will be, and which tests check the safety rules.
+
+01:50.183 --> 01:51.432
+That is GP-Sentinel.
+
+01:51.432 --> 01:56.114
+Fixed rules come first, the AI comes second, and a person always signs off.
+
+01:56.114 --> 01:57.550
+Thank you for watching.
+

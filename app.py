@@ -12,7 +12,7 @@ import os
 import gradio as gr
 import pandas as pd
 
-from gpsentinel import __version__, card3d
+from gpsentinel import __version__, card3d, results, view3d
 from gpsentinel.consent import close_gate, open_gate
 from gpsentinel.flu_rules import SEASON, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, PHONE, FluSeason
@@ -24,22 +24,31 @@ VIRTUALMDT_URL = "https://virtualmdt-rx.onrender.com"
 DOI = "10.5281/zenodo.25505504"      # Zenodo DOI of the v0.1.0 release
 PATIENTS = practice()                 # the invented practice, built once; each visitor gets their own copy of the season
 
-# Shared video for all the AI agent apps (why AI agents, benefits and safety, with Trust-Sentinel). "" hides it.
-WHY_AGENTS_VIDEO_ID = "k60rONKJUDI"
-# This app's own guided tour (planned for v0.4). "" hides it.
-TOUR_VIDEO_ID = ""
+BY_REF = {p["nhs_ref"]: p for p in PATIENTS}
+EXAMPLES = results.examples(PATIENTS)
+PRACTICE_VIEW = results.practice_view(PATIENTS)
+
+# Videos and the 3D library are stored in this repository, because many NHS networks block YouTube and outside scripts.
+gr.set_static_paths(paths=[view3d.STATIC, view3d.MEDIA])
+TOUR_TITLE = "▶ New here? Watch the guided tour"
+TOUR_HTML = view3d.local_video("gp-sentinel-tour", "GP-Sentinel: guided tour")
+# Shared video for all the AI agent apps (why AI agents, benefits and safety, with Trust-Sentinel).
+WHY_AGENTS_YOUTUBE = "https://youtu.be/k60rONKJUDI"
+WHY_AGENTS_HTML = view3d.local_video("ai-healthcare-overview", "Why AI agents? Benefits and safety")
 
 HAZARDS = pd.DataFrame([
-    ("H1", "An emergency reply sits unread", "v0.2: instant 999/111 reply and duty-GP alert"),
-    ("H2", "Rules miss worrying wording", "v0.2: AI can raise but never lower a level"),
-    ("H3", "\"No chest pain\" read as chest pain", "v0.2: negation handling with its own tests"),
+    ("H1", "An emergency reply sits unread", "Planned v0.3: instant 999/111 reply and duty-GP alert"),
+    ("H2", "Rules miss worrying wording", "Planned v0.3: AI can raise but never lower a level"),
+    ("H3", "\"No chest pain\" read as chest pain", "Planned v0.3: negation handling with its own tests"),
     ("H4", "Patient messaged too often, or after saying no", "Invite + 2 reminders maximum; declined patients locked out (T1, T3)"),
     ("H5", "Housebound patient keeps getting \"come in\" invites", "Home-visit list instead (T2)"),
     ("H6", "Patient with no phone or email is missed", "Phone or letter list from the start (T4)"),
     ("H7", "Message goes out without a human seeing it", "Every weekly batch needs staff approval (T7)"),
     ("H8", "Real patient data entered", "Invented practice only; nothing typed in is stored"),
     ("H9", "Wrong season rules", "Dated season table with sign-off warning"),
-    ("H10", "Open-data figures misread", "v0.3: dates, sizes and comparisons shown on every card"),
+    ("H10", "Open-data figures misread", "Planned v0.4: dates, sizes and comparisons shown on every card"),
+    ("H11", "A health result is misread", "Fixed ranges shown with their source; adults only; words and shapes as well as colour; sign-off warning"),
+    ("H12", "Pictures or videos blocked on an NHS network", "3D library and videos stored in the app; the same results given as a table"),
 ], columns=["#", "Hazard", "Control in this version"])
 
 # ------------------------------------------------------------------ usage counting (same as the other apps)
@@ -54,16 +63,6 @@ def usage_head(app_key: str) -> str:
             "var t=(b.innerText||b.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim().slice(0,60);"
             "if(t)window.goatcounter.count({path:'" + app_key + "/click/'+t,title:t,event:true});});</script>"
             '<script data-goatcounter="' + GOATCOUNTER_URL + '" async src="https://gc.zgo.at/count.js"></script>')
-
-
-def video_html(video_id: str, title: str) -> str:
-    """A responsive YouTube player with a plain link underneath, in case a network blocks embedded video."""
-    return ('<div style="max-width:760px;margin:0 auto"><div style="position:relative;padding-top:56.25%">'
-            f'<iframe src="https://www.youtube-nocookie.com/embed/{video_id}?rel=0" title="{title}" loading="lazy" '
-            'allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
-            'style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px"></iframe></div>'
-            f'<p style="text-align:center">Cannot see the video? <a href="https://youtu.be/{video_id}" target="_blank" '
-            'rel="noopener">Watch it on YouTube</a>.</p></div>')
 
 
 CSS = """
@@ -81,6 +80,7 @@ CSS = """
 .t-chk{background:linear-gradient(160deg,#B7791F,#8a5a12) !important}
 .t-rx{background:linear-gradient(160deg,#B03A2E,#7d261d) !important}
 .t-trd{background:linear-gradient(160deg,#6B4FA0,#47336e) !important}
+.t-res{background:linear-gradient(160deg,#0E7C86,#0a5159) !important}
 .t-gov{background:linear-gradient(160deg,#4A5568,#2d3442) !important}
 .gs-big button{font-size:1.05rem !important;min-height:52px}
 @media (prefers-reduced-motion:reduce){.gs-tile{transition:none;transform:none}}
@@ -161,15 +161,28 @@ def on_target(s, target):
     return (s, *flu_view(s, target))
 
 
+# ------------------------------------------------------------------ health results
+def show_results(ref):
+    """Summary, 3D body, graphs and table for one invented patient."""
+    p = BY_REF.get((ref or "").strip().upper())
+    if p is None:
+        gr.Warning("That reference is not in the invented practice. Use one like SYN-00012.")
+        return gr.update(), gr.update(), gr.update(), gr.update()
+    why_not = results.readable_by_rules(p)
+    if why_not:       # hazard H11: never colour results with ranges that do not fit the patient
+        return f"<div class='gs-warn'>{why_not}</div>", "", "", pd.DataFrame()
+    return view3d.summary(p), view3d.body(p), view3d.graphs(p), results.table(p)
+
+
 # ------------------------------------------------------------------ the app
 def build() -> gr.Blocks:
     extra = {} if _THEME_IN_LAUNCH else {"theme": _theme(), "css": CSS}
     if _HEAD_IN_BLOCKS:
         extra["head"] = usage_head("gp-sentinel")
     with gr.Blocks(title="GP-Sentinel", **extra) as demo:
-        main = open_gate("GP-Sentinel", banner=False)
+        main = open_gate("GP-Sentinel", banner=False, intro_html=TOUR_HTML, intro_title=TOUR_TITLE)
         with gr.Row(elem_classes=["gs-bar"]):
-            gr.Markdown(f"# GP-Sentinel\nFlu vaccines, vulnerable-patient check-ins and safer prescribing for GP surgeries · v{__version__}")
+            gr.Markdown(f"# GP-Sentinel\nHealth results in 3D, flu vaccines, vulnerable-patient check-ins and safer prescribing for GP surgeries · v{__version__}")
         gr.HTML("<div class='gs-warn'>Research demonstrator on an invented practice. Not a medical device. "
                 "Do not enter real patient details. No message is ever sent.</div>")
         season = gr.State(None)
@@ -177,18 +190,17 @@ def build() -> gr.Blocks:
         with gr.Tabs() as tabs:
             # ---------------------------------------------------------- HOME
             with gr.Tab("Home", id="home"):
-                if TOUR_VIDEO_ID:
-                    with gr.Accordion("▶ New here? Watch the guided tour", open=True):
-                        gr.HTML(video_html(TOUR_VIDEO_ID, "GP-Sentinel: guided tour"))
-                if WHY_AGENTS_VIDEO_ID:
-                    with gr.Accordion("▶ Why AI agents? Benefits and safety, with Trust-Sentinel", open=False):
-                        gr.HTML(video_html(WHY_AGENTS_VIDEO_ID, "Why AI agents? Benefits and safety"))
+                with gr.Accordion(TOUR_TITLE, open=False):
+                    gr.HTML(TOUR_HTML)
+                with gr.Accordion("▶ Why AI agents? Benefits and safety, with Trust-Sentinel", open=False):
+                    gr.HTML(WHY_AGENTS_HTML)
+                    gr.Markdown(f"[Also on YouTube]({WHY_AGENTS_YOUTUBE})")
                 gr.Markdown("### Choose what you want to do")
-                tiles = [("flu", "💉  Flu vaccine tracker", "t-flu"), ("reg", "👥  Practice registers", "t-reg"),
+                tiles = [("res", "🫀  Health results in 3D", "t-res"), ("flu", "💉  Flu vaccine tracker", "t-flu"), ("reg", "👥  Practice registers", "t-reg"),
                          ("chk", "💬  Check-ins for vulnerable patients", "t-chk"), ("rx", "💊  Prescription with Virtual MDT", "t-rx"),
                          ("trd", "📈  Local and national health trends", "t-trd"), ("gov", "🛡️  About and governance", "t-gov")]
                 buttons = {}
-                for row in (tiles[:3], tiles[3:]):
+                for row in (tiles[:4], tiles[4:]):
                     with gr.Row(elem_classes=["gs-tiles"]):
                         for key, label, cls in row:
                             buttons[key] = gr.Button(label, elem_classes=["gs-tile", cls])
@@ -196,6 +208,32 @@ def build() -> gr.Blocks:
                             "vaccine, and how the most vulnerable patients are coping at home. It drafts plain-English messages "
                             "for a staff member to approve, and hands prescribing questions to VirtualMDT-Rx. "
                             "Fixed safety rules come first, the AI second, and a person always signs off.")
+
+            # ---------------------------------------------------------- HEALTH RESULTS
+            with gr.Tab("Health results", id="res"):
+                gr.Markdown("Choose an invented patient to see their test results on a 3D body and as graphs over time. "
+                            "Fixed ranges, not the AI, decide each colour.")
+                if not results.SIGNED_OFF_BY:
+                    gr.HTML("<div class='gs-warn'>⚠️ These ranges have not been signed off by a named clinician yet. "
+                            "A result outside the range is a reason to check, not a diagnosis.</div>")
+                with gr.Row():
+                    who = gr.Dropdown(EXAMPLES, value=EXAMPLES[0][1], label="Example patients", scale=3, min_width=300)
+                    ref_res = gr.Textbox(label="Or type a reference (e.g. SYN-00012)", scale=2, min_width=300)
+                    b_res = gr.Button("Show results", variant="primary", scale=1)
+                res_sum = gr.HTML()
+                res_body = gr.HTML()
+                gr.Markdown("### Results over time\nHover over or tap a point to see its date and value.")
+                res_graphs = gr.HTML()
+                with gr.Accordion("The same results as a table", open=False):
+                    res_table = gr.Dataframe(wrap=True, interactive=False)
+                gr.Markdown("### The whole practice in 3D\nWhich results are most often outside the usual range, by age band "
+                            "(invented adults; pregnant patients left out).")
+                gr.HTML(view3d.towers(PRACTICE_VIEW))
+                with gr.Accordion("The same figures as a table (%)", open=False):
+                    gr.Dataframe(PRACTICE_VIEW.rename(columns={t.key: t.name for t in results.TESTS}), interactive=False, wrap=True)
+                with gr.Accordion("Where the ranges come from", open=False):
+                    gr.Dataframe(pd.DataFrame([(t.name, t.unit, t.source, t.act_note) for t in results.TESTS],
+                                              columns=["test", "unit", "usual range", "prompt-review level"]), wrap=True, interactive=False)
 
             # ---------------------------------------------------------- FLU
             with gr.Tab("Flu tracker", id="flu"):
@@ -236,7 +274,7 @@ def build() -> gr.Blocks:
                             f"through the surgery this season, and **{len(vr)}** are on the vulnerable-patient register: "
                             f"{(vr.tier == 1).sum()} in tier 1 (weekly check-in), {(vr.tier == 2).sum()} in tier 2 (fortnightly) "
                             f"and {(vr.tier == 3).sum()} in tier 3 (monthly). The tiers come from fixed rules the practice can "
-                            "see and change, not from the AI. Check-ins start in version 0.2.")
+                            "see and change, not from the AI. Check-ins start in version 0.3.")
                 with gr.Tabs():
                     with gr.Tab("Vulnerable patients"):
                         gr.Dataframe(vr, wrap=True, interactive=False)
@@ -245,18 +283,18 @@ def build() -> gr.Blocks:
 
             # ---------------------------------------------------------- LATER MODULES
             with gr.Tab("Check-ins", id="chk"):
-                gr.Markdown("### Coming in version 0.2\nRegular short check-ins for vulnerable patients by text or email. "
+                gr.Markdown("### Coming in version 0.3\nRegular short check-ins for vulnerable patients by text or email. "
                             "Replies are sorted by fixed safety rules first: **red** replies (for example \"fell and can't get up\") "
                             "get an instant message to call 999 and an alert to the duty GP; **amber** replies get a same-day phone "
                             "call; no reply gets a phone call. The AI can only make a reply more urgent, never less.")
             with gr.Tab("Prescription with Virtual MDT", id="rx"):
                 gr.Markdown("### Prescription with Virtual MDT\nWhen a flu review or a check-in raises a medicines question, "
                             "VirtualMDT-Rx convenes a virtual team of expert agents (pharmacist, allergy, guidance and specialists "
-                            "as needed) to check the draft prescription. The clinician always decides. From version 0.3, "
+                            "as needed) to check the draft prescription. The clinician always decides. From version 0.4, "
                             "GP-Sentinel will prepare the invented case for you to copy across.")
                 gr.Button("💊  Open VirtualMDT-Rx in a new tab", link=VIRTUALMDT_URL, variant="primary")
             with gr.Tab("Health trends", id="trd"):
-                gr.Markdown("### Coming in version 0.3\nPublished, whole-population figures (never patient records) showing which "
+                gr.Markdown("### Coming in version 0.4\nPublished, whole-population figures (never patient records) showing which "
                             "health problems keep coming back in North Leeds (Alwoodley) compared with Leeds, West Yorkshire and "
                             "England: long-term conditions from the GP quality data, repeat antibiotic prescribing, flu uptake, "
                             "winter illness and deprivation. Every figure shows its date and source.")
@@ -264,7 +302,8 @@ def build() -> gr.Blocks:
             # ---------------------------------------------------------- GOVERNANCE
             with gr.Tab("About and governance", id="gov"):
                 gr.Markdown(f"### Safety by design\nGP-Sentinel v{__version__} · Cite as: Ramachandran, M. (2026). GP-Sentinel. "
-                            f"Zenodo. [https://doi.org/{DOI}](https://doi.org/{DOI})\n\nHazards and the controls in this version:")
+                            f"Zenodo. [https://doi.org/{DOI}](https://doi.org/{DOI}) (first release, v0.1.0; "
+                            "the Zenodo page lists later versions).\n\nHazards and the controls in this version:")
                 gr.Dataframe(HAZARDS, wrap=True, interactive=False)
                 gr.Markdown("### Requirements and the test that checks each one (V model)")
                 gr.Dataframe(pd.DataFrame(REQUIREMENTS, columns=["id", "requirement", "hazard", "test"]), wrap=True, interactive=False)
@@ -272,6 +311,11 @@ def build() -> gr.Blocks:
                 gr.Markdown("### Audit log (this visit only; patients shown as fingerprints, never names)")
                 audit = gr.Dataframe(interactive=False)
 
+        res_outs = [res_sum, res_body, res_graphs, res_table]
+        who.change(show_results, who, res_outs)
+        b_res.click(lambda typed, chosen: show_results(typed or chosen), [ref_res, who], res_outs)
+        ref_res.submit(show_results, ref_res, res_outs)
+        demo.load(show_results, who, res_outs)
         outs = [season, head, cards, pend, outb, l_phone, l_home, l_no, audit]
         b_week.click(week, [season, target], outs)
         b_ok.click(approve, [season, target], outs)

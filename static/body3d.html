@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#EEF2F7;
+ background:radial-gradient(ellipse at 50% 20%,#2b3f5e 0%,#141c2b 72%)}
+canvas{position:absolute;left:0;top:0;touch-action:pan-y;cursor:grab}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lab{position:absolute;width:210px;box-sizing:border-box;text-align:left;background:rgba(20,28,43,.88);border:1px solid rgba(255,255,255,.2);
+ border-left:6px solid var(--v);border-radius:12px;padding:9px 12px;color:#fff;font:inherit;cursor:pointer}
+.lab:hover,.lab:focus-visible,.lab.on{background:#2b3f5e;outline:2px solid #fff}
+.lab b{display:block;font-size:15px}.lab .v{font-size:21px;font-weight:800}.lab small{font-size:13px;color:#C9D3DF;font-weight:600}
+.lab .w{font-size:13px;font-weight:700;color:#fff}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(640px,92%);box-sizing:border-box;text-align:center;
+ background:rgba(20,28,43,.9);border-radius:12px;padding:9px 14px;font-size:15px;line-height:1.4}
+@media(max-width:640px){.lab{width:calc(50% - 16px);height:81px;padding:5px 7px}.lab b{font-size:12px;line-height:1.1}.lab .v{font-size:15px}.lab small,.lab .w{font-size:11px}#tip{font-size:13px}}
+</style><body><svg id="wires" aria-hidden="true"></svg><div id="tip" aria-live="polite">Drag to turn the body. Press a result to see what it means.</div>
+<script src="__THREE__"></script><script>
+const D=__DATA__,tip=document.getElementById('tip'),wires=document.getElementById('wires');
+const ORDER=['lungs','blood','kidneys','heart','pancreas','arteries'],LEFT=ORDER.slice(0,3),organs={},labs=[];
+function text(tag,t,c){const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;return e}
+D.items.sort((a,b)=>ORDER.indexOf(a.organ)-ORDER.indexOf(b.organ)).forEach(r=>{const b=document.createElement('button');b.className='lab';b.style.setProperty('--v',r.colour);
+ b.append(text('b',r.name));const v=text('span',r.value+' ','v');v.append(text('small',r.unit));b.append(v,text('div',r.word,'w'));
+ b.onclick=()=>pick(r.organ);document.body.append(b);
+ const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('stroke',r.colour);l.setAttribute('stroke-width','2');wires.append(l);
+ labs.push({r,b,l,left:LEFT.includes(r.organ)})});
+let chosen=null;
+function pick(o){chosen=o;labs.forEach(x=>{x.b.classList.toggle('on',x.r.organ===o);if(x.r.organ===o)tip.textContent=x.r.name+': '+x.r.explain})}
+const small=()=>innerWidth<640,SMALL_H=282;   // phones: body on top, results in two columns underneath
+function place(){const w=innerWidth,h=innerHeight;wires.style.display=small()?'none':'';[true,false].forEach(side=>labs.filter(x=>x.left===side).forEach((x,i)=>{
+ x.b.style.top=(small()?SMALL_H+i*87:h*.05+i*(h*.27))+'px';x.b.style.left=side?'12px':'auto';x.b.style.right=side?'auto':'12px'}))}
+place();
+let ren;try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){}
+if(!ren){tip.textContent='This browser cannot show the 3D body. The results are listed here and in the graphs below.'}else{
+ const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,100),man=new T.Group();scene.add(man);
+ ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(ren.domElement);
+ scene.add(new T.HemisphereLight(0xdfeaff,0x223044,2.2));const k=new T.DirectionalLight(0xffffff,2.6);k.position.set(3,5,6);scene.add(k);
+ const rim=new T.DirectionalLight(0x7fb2ff,2.4);rim.position.set(-4,3,-5);scene.add(rim);
+ // ---- see-through body (nothing here carries meaning; the organs do)
+ const skin=new T.MeshPhysicalMaterial({color:0x9cc4ee,transparent:true,opacity:.2,roughness:.25,depthWrite:false,side:T.FrontSide});
+ const add=(g,m,x,y,z,s,r)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);if(s)o.scale.set(...s);if(r)o.rotation.set(...r);o.renderOrder=m===skin?5:1;man.add(o);return o};
+ add(new T.SphereGeometry(.34,40,32),skin,0,2.62,0,[.88,1.12,.95]);
+ const prof=[[0,-.62],[.40,-.60],[.52,-.35],[.50,-.05],[.43,.30],[.47,.70],[.58,1.15],[.62,1.50],[.52,1.78],[.26,1.94],[.15,2.06],[.14,2.30]].map(a=>new T.Vector2(...a));
+ add(new T.LatheGeometry(new T.SplineCurve(prof).getPoints(60),56),skin,0,0,0,[1,1,.62]);
+ const limb=(pts,r0,r1)=>{const c=new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a))),g=new T.TubeGeometry(c,40,1,24,false),P=g.attributes.position;
+  for(let i=0;i<=40;i++){const q=c.getPointAt(i/40),r=r0+(r1-r0)*i/40;for(let j=0;j<=24;j++){const n=i*25+j;
+   P.setXYZ(n,q.x+(P.getX(n)-q.x)*r,q.y+(P.getY(n)-q.y)*r,q.z+(P.getZ(n)-q.z)*r)}}g.computeVertexNormals();
+  add(g,skin,0,0,0);const a=pts[0],b=pts[pts.length-1];if(r0<.2)add(new T.SphereGeometry(r0,24,16),skin,...a);add(new T.SphereGeometry(r1*1.25,24,16),skin,b[0],b[1],b[2],[.9,1.4,.7])};
+ [-1,1].forEach(s=>{limb([[s*.60,1.62,0],[s*.80,.95,.0],[s*.90,.25,.1]],.155,.085);limb([[s*.25,-.38,0],[s*.28,-1.4,.03],[s*.27,-2.35,-.03]],.235,.105)});
+ // ---- organs, each in its status colour
+ const colour=o=>D.items.find(r=>r.organ===o).colour,mat=o=>organs[o]?organs[o].m:(organs[o]={m:new T.MeshStandardMaterial({color:colour(o),emissive:colour(o),emissiveIntensity:.28,roughness:.4}),at:null}).m;
+ const at=(o,x,y,z)=>organs[o].at=new T.Vector3(x,y,z),S=new T.SphereGeometry(1,36,28);
+ const lung=new T.SphereGeometry(1,36,28),lp=lung.attributes.position;for(let i=0;i<lp.count;i++){const y=lp.getY(i);lp.setX(i,lp.getX(i)*(1-.35*Math.max(y,0)))}lung.computeVertexNormals();
+ [-1,1].forEach(s=>add(lung,mat('lungs'),s*.27,1.33,-.04,[.17,.37,.17],[0,0,s*.08]));at('lungs',-.27,1.4,.12);
+ add(new T.CylinderGeometry(.035,.035,.42,16),mat('lungs'),0,1.80,-.02);
+ const sh=new T.Shape();sh.moveTo(0,-.2);sh.bezierCurveTo(-.26,-.02,-.2,.2,-.06,.17);sh.bezierCurveTo(-.02,.16,0,.12,0,.1);sh.bezierCurveTo(0,.12,.02,.16,.06,.17);sh.bezierCurveTo(.2,.2,.26,-.02,0,-.2);
+ const hg=new T.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:true,bevelSize:.035,bevelThickness:.05,bevelSegments:8,curveSegments:24});hg.center();
+ const heart=add(hg,mat('heart'),.06,1.2,.2,[.95,.95,.95],[0,0,-.25]);at('heart',.12,1.22,.28);
+ const tube=(pts,r,o)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a))),50,r,14,false),mat(o),0,0,0);
+ tube([[0,1.05,-.1],[0,.5,-.12],[0,-.1,-.1]],.032,'arteries');[-1,1].forEach(s=>tube([[0,-.1,-.1],[s*.2,-.42,-.02],[s*.28,-1.3,.02],[s*.27,-2.25,-.03]],.024,'arteries'));at('arteries',.28,-1.2,.03);
+ const bean=new T.SphereGeometry(1,36,28),bp=bean.attributes.position;for(let i=0;i<bp.count;i++){const y=bp.getY(i);bp.setX(i,bp.getX(i)*.62-.55*y*y)}bean.computeVertexNormals();
+ [-1,1].forEach(s=>add(bean,mat('kidneys'),s*.25,.36,-.12,[s*.12,.19,.09]));mat('kidneys').side=T.DoubleSide;at('kidneys',-.25,.38,-.08);
+ const pc=new T.CatmullRomCurve3([[-.15,.62,.1],[0,.67,.12],[.14,.7,.1],[.27,.77,.06]].map(a=>new T.Vector3(...a)));add(new T.TubeGeometry(pc,30,.05,16),mat('pancreas'),0,0,0);
+ add(S,mat('pancreas'),-.15,.62,.1,[.075,.085,.06]);add(S,mat('pancreas'),.27,.77,.06,[.05,.05,.05]);at('pancreas',.2,.73,.12);
+ const cell=new T.TorusGeometry(.036,.021,12,24),cells=[];for(let i=0;i<26;i++){const c=add(cell,mat('blood'),0,0,0);c.userData.t=i/26;cells.push(c)}
+ const arm=new T.CatmullRomCurve3([[-.60,1.58,0],[-.80,.95,0],[-.89,.32,.09]].map(a=>new T.Vector3(...a)));at('blood',-.8,.95,0);
+ add(new T.CylinderGeometry(.75,.8,.05,64),new T.MeshStandardMaterial({color:0x2b3f5e,roughness:.6}),0,-2.62,0);
+ // ---- turning, dragging and the lines from each label to its organ
+ let yaw=0,drag=null,held=0,fixed=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=ren.domElement;
+ cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};cv.onpointermove=e=>{if(drag!==null){yaw+=(e.clientX-drag)*.01;drag=e.clientX;held=1}};
+ cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
+ function size(){const w=innerWidth,h=small()?SMALL_H:innerHeight;ren.setSize(w,h);cam.aspect=w/h;cam.position.set(0,.4,small()?11.6:12.6);cam.lookAt(0,small()?.15:-.05,0);cam.updateProjectionMatrix();place()}
+ function draw(t){t=Math.max(t,0);if(!innerWidth)return;man.rotation.y=fixed!==null?fixed:held||calm?yaw:yaw+Math.sin(t*.5)*.55;
+  const beat=calm?1:1+.05*Math.max(0,Math.sin(t*6));heart.scale.setScalar(.95*beat);
+  cells.forEach(c=>{const q=arm.getPointAt((c.userData.t+(calm?0:t*.04))%1);c.position.copy(q);c.position.x+=Math.sin(c.userData.t*40)*.045;c.position.z+=Math.cos(c.userData.t*40)*.045;c.rotation.set(c.userData.t*9,t*.6+c.userData.t*5,0)});
+  for(const o in organs)organs[o].m.emissiveIntensity=chosen===o?.6+.3*Math.sin(t*5):.28;
+  ren.render(scene,cam);const v=new T.Vector3();labs.forEach(x=>{v.copy(organs[x.r.organ].at).applyMatrix4(man.matrixWorld).project(cam);const b=x.b.getBoundingClientRect();
+   x.l.setAttribute('x1',x.left?b.right:b.left);x.l.setAttribute('y1',b.top+b.height/2);x.l.setAttribute('x2',(v.x+1)/2*innerWidth);x.l.setAttribute('y2',(1-v.y)/2*innerHeight)})}
+ size();addEventListener('resize',size);let on=true;const loop=ms=>{if(on){draw(ms/1000);requestAnimationFrame(loop)}};requestAnimationFrame(loop);
+ window.film=(angle,t)=>{on=false;fixed=angle;draw(t)};window.pick=pick;}   // film() lets the tour video step the scene
+</script></body></html>
