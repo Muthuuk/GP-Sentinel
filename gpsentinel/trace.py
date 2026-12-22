@@ -23,5 +23,11 @@ REQUIREMENTS = [
     ("R17", "Fixed rules decide above, below and rising faster, with the right edges", "H10", "test_trend_rules"),
     ("R18", "Every open-data figure shows its date and source", "H10", "test_trends_show_date_and_source"),
     ("R19", "Newest flu weeks are used when valid; otherwise the stored copy, marked as such", "H10", "test_flu_live_or_stored"),
+    ("R20", "Emergency wording always gives the 999 or 111 reply at once and alerts the duty GP", "H1", "test_checkin_red_words"),
+    ("R21", "Unknown words are never sorted as fine; words can only raise a level", "H2", "test_checkin_never_lowers"),
+    ("R22", "'No chest pain' is not read as chest pain, but 'no better, chest pain' is", "H3", "test_checkin_negation"),
+    ("R23", "An open case closes only when staff record an outcome; not reached stays open", "H1", "test_checkin_only_staff_close"),
+    ("R24", "Silence and missing contact details lead to a phone call; nothing is sent without approval", "H6", "test_checkin_silence_is_not_fine"),
+    ("R25", "A patient's words cannot change the page", "H2", "test_checkin_text_is_escaped"),
     ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
 ]

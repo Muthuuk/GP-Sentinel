@@ -10,7 +10,7 @@ from gpsentinel.flu_rules import cohort_for, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, INVITED, PHONE, REMINDED1, REMINDED2, FluSeason
 from gpsentinel.registers import vulnerable_tier
 from gpsentinel.synthetic import practice
-from gpsentinel import results, trends, view3d
+from gpsentinel import checkins, results, trends, view3d
 from gpsentinel.results import ACT, OK, WATCH
 
 
@@ -235,3 +235,87 @@ def test_flu_live_or_stored(monkeypatch):
 
 def test_card_text_is_dark_in_dark_mode():
     assert ".hr-card p" in view3d.CSS and "color:#1d2733 !important" in view3d.CSS and view3d.CSS in trends.CSS
+
+
+FINE = checkins.FINE
+
+
+def level(text, choice=FINE):
+    return checkins.triage(choice, text)["level"]
+
+
+@pytest.mark.parametrize("text", [
+    "chest pain", "CHEST PAIN!!!", "bit of pain in my chest", "my chest feels tight", "I can't breathe", "I can’t get my breath", "very breathless today",
+    "fell in the kitchen and cant get up", "I'm on the floor", "my face has dropped on one side", "slurred speech since lunch", "I cant move my left arm",
+    "it wont stop bleeding", "coughing up blood", "I passed out this morning", "my tongue is swollen", "took too many tablets",
+    "I'm fine but my husband says my speech is slurred", "all good thanks, chest pain though", "my chest pain has not gone"])
+def test_checkin_red_words(text):
+    c = checkins.CheckIns(practice())
+    ref = next(iter(c.rec))
+    c.reply(ref, FINE, text)
+    assert c.rec[ref]["status"] == checkins.OPEN_RED and c.rec[ref]["thread"][-1] == ("auto", checkins.AUTO["red"])
+    assert any(e["action"] == "duty GP alerted" for e in c.audit.entries) and "Duty GP alert" in checkins.desk(c)
+
+
+def test_checkin_crisis_reply():
+    """Any sign of suicidal thoughts gets the caring 999 and 111 reply, whatever button was pressed or 'no' was used."""
+    for text in ("I don't want to be here anymore", "no I dont want to live", "I think about suicide", "no point going on"):
+        t = checkins.triage(FINE, text)
+        assert t["level"] == checkins.RED and t["crisis"]
+    assert "111" in checkins.AUTO["crisis"] and "999" in checkins.AUTO["crisis"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("No chest pain, feeling fine", 0), ("I have not had any chest pain", 0), ("I'm not breathless", 0), ("no chest pain or breathlessness", 0), ("I haven't fallen", 0),
+    ("No, chest pain", 2), ("no better chest pain", 2), ("not good chest pain", 2), ("no i have chest pain", 2), ("no pain today chest pain yesterday", 2),
+    ("no pain but my face has dropped", 2)])
+def test_checkin_negation(text, expected):
+    assert level(text) == expected
+
+
+def test_checkin_never_lowers():
+    for text in ("banana", "I am not fine", "no good", "chestpain", "qwerty", "не могу дышать", "mujhe dard hai", "मुझे सांस नहीं आ रही", "😭", "???x"):
+        assert level(text) == checkins.AMBER, text
+    assert level("") == checkins.GREEN and level("Not too bad thanks") == checkins.GREEN
+    assert level("", checkins.HELP) == level("all fine", checkins.CALL) == checkins.AMBER
+    assert level("chest pain", checkins.HELP) == checkins.RED and level("", None) == checkins.AMBER
+
+
+def test_checkin_only_staff_close():
+    c = checkins.CheckIns(practice())
+    ref = next(iter(c.rec))
+    c.reply(ref, FINE, "chest pain")
+    c.reply(ref, FINE, "I am fine now")
+    assert c.rec[ref]["status"] == checkins.OPEN_RED and "999" in c.rec[ref]["thread"][-1][1]
+    c.reply(ref, checkins.HELP, "")
+    assert c.rec[ref]["status"] == checkins.OPEN_RED and "chest pain" in c.rec[ref]["why"]
+    assert not c.close(ref, checkins.NOT_REACHED) and c.rec[ref]["status"] == checkins.OPEN_RED
+    assert not c.close(ref, "") and c.close(ref, checkins.OUTCOMES[0]) and c.rec[ref]["status"] == checkins.CLOSED
+    c.reply(ref, FINE, "I feel dizzy")                       # a new worry opens the case again
+    assert c.rec[ref]["status"] == checkins.OPEN_AMBER and c.audit.verify()
+
+
+def test_checkin_silence_is_not_fine():
+    c = checkins.CheckIns(practice())
+    assert c.todo() == [] and all(not r["thread"] for r in c.rec.values())      # nothing goes out before approval
+    n = c.send()
+    assert n + c.count(checkins.NO_CONTACT) == len(c.rec) and c.count(checkins.NO_CONTACT) > 0 and c.send() == 0
+    c.others_reply()
+    quiet = c.count(checkins.WAITING)
+    assert c.end_of_day() == quiet > 0 and c.count(checkins.NO_REPLY) == quiet and c.count(checkins.WAITING) == 0
+    order = [checkins.TODO.index(c.rec[x]["status"]) for x in c.todo()]
+    assert order == sorted(order) and len(c.table()) == len(order)
+
+
+def test_checkin_text_is_escaped():
+    c = checkins.CheckIns(practice())
+    ref = next(iter(c.rec))
+    c.reply(ref, None, "<img src=x onerror=alert(1)>")
+    assert "<img" not in checkins.phone(c, ref) + checkins.case(c, ref)
+
+
+def test_trend_explorer():
+    for c in trends.DATA["conditions"]:
+        assert "Questions you could ask" in trends.explore(c["key"], trends.READERS[0])
+        assert f"{c['practice_count'][-1]:,} patients" in trends.explore(c["key"], trends.READERS[1])
+    assert "201 larger" in trends.explore("bp", trends.READERS[1])

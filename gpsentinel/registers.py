@@ -1,6 +1,6 @@
 """Practice registers (M1): who is flu-eligible and who is vulnerable.
 
-The vulnerable register feeds the check-in agent in v0.2. Its tiers are set by fixed, visible rules
+The vulnerable register feeds the check-ins (checkins.py). Its tiers are set by fixed, visible rules
 that a practice can change, never by the AI:
   Tier 1 (weekly check-in):      care home, housebound, severe frailty, or out of hospital in the last 30 days
   Tier 2 (fortnightly check-in): moderate frailty, or lives alone with a long-term condition

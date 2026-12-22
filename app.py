@@ -12,11 +12,11 @@ import os
 import gradio as gr
 import pandas as pd
 
-from gpsentinel import __version__, card3d, results, trends, view3d
+from gpsentinel import __version__, card3d, checkins, results, trends, view3d
 from gpsentinel.consent import close_gate, open_gate
 from gpsentinel.flu_rules import SEASON, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, PHONE, FluSeason
-from gpsentinel.registers import flu_register, vulnerable_register
+from gpsentinel.registers import flu_register, vulnerable_register, vulnerable_tier, why_vulnerable
 from gpsentinel.synthetic import practice
 from gpsentinel.trace import REQUIREMENTS
 
@@ -27,6 +27,9 @@ PATIENTS = practice()                 # the invented practice, built once; each 
 BY_REF = {p["nhs_ref"]: p for p in PATIENTS}
 EXAMPLES = results.examples(PATIENTS)
 PRACTICE_VIEW = results.practice_view(PATIENTS)
+# five invented patients from the weekly check-in list who have a mobile phone
+CK_PEOPLE = [(f"{p['name']}, {p['age']}: {why_vulnerable(p)}", p["nhs_ref"]) for p in PATIENTS
+             if vulnerable_tier(p) == 1 and p["contact"] == "mobile" and not p["care_home"]][:5]
 
 # Videos and the 3D library are stored in this repository, because many NHS networks block YouTube and outside scripts.
 gr.set_static_paths(paths=[view3d.STATIC, view3d.MEDIA])
@@ -37,9 +40,9 @@ WHY_AGENTS_YOUTUBE = "https://youtu.be/k60rONKJUDI"
 WHY_AGENTS_HTML = view3d.local_video("ai-healthcare-overview", "Why AI agents? Benefits and safety")
 
 HAZARDS = pd.DataFrame([
-    ("H1", "An emergency reply sits unread", "Planned v0.4: instant 999/111 reply and duty-GP alert"),
-    ("H2", "Rules miss worrying wording", "Planned v0.4: AI can raise but never lower a level"),
-    ("H3", "\"No chest pain\" read as chest pain", "Planned v0.4: negation handling with its own tests"),
+    ("H1", "An emergency reply sits unread", "Instant automatic 999 or 111 reply, duty-GP alert, red always first in the list; stays open until staff record an outcome"),
+    ("H2", "Rules miss worrying wording", "Words the rules do not know go to a person the same day, never to 'fine'; words can raise a level, never lower it; no AI in this version"),
+    ("H3", "\"No chest pain\" read as chest pain", "Careful reading of 'no' and 'not', with its own tests; when in doubt it counts as the symptom"),
     ("H4", "Patient messaged too often, or after saying no", "Invite + 2 reminders maximum; declined patients locked out (T1, T3)"),
     ("H5", "Housebound patient keeps getting \"come in\" invites", "Home-visit list instead (T2)"),
     ("H6", "Patient with no phone or email is missed", "Phone or letter list from the start (T4)"),
@@ -47,6 +50,7 @@ HAZARDS = pd.DataFrame([
     ("H8", "Real patient data entered", "Invented practice only; nothing typed in is stored"),
     ("H9", "Wrong season rules", "Dated season table with sign-off warning"),
     ("H10", "Open-data figures misread", "Date and source on every figure; fixed rules for \"above\" and \"rising faster\"; age warning; weekly figures say when they are old"),
+    ("H13", "Someone really unwell uses the demo and expects help", "Warning beside the answer box: nobody reads this, call 999 or 111"),
     ("H11", "A health result is misread", "Fixed ranges shown with their source; adults only; words and shapes as well as colour; sign-off warning"),
     ("H12", "Pictures or videos blocked on an NHS network", "3D library and videos stored in the app; the same results given as a table"),
 ], columns=["#", "Hazard", "Control in this version"])
@@ -174,6 +178,74 @@ def show_results(ref):
     return view3d.summary(p), view3d.body(p), view3d.graphs(p), results.table(p)
 
 
+# ------------------------------------------------------------------ check-ins
+def ck_view(c, who, picked=None):
+    """Everything both screens show. The surgery side opens on `picked`, or on the most urgent patient."""
+    todo = c.todo()
+    choices = [(f"{checkins.BADGE[c.rec[x]['status']][1]} · {c.by_ref[x]['name']}, {c.by_ref[x]['age']}", x) for x in todo]
+    ref = picked if picked in todo else (todo[0] if todo else None)
+    log = pd.DataFrame([{k: e[k] for k in ("n", "when", "actor", "action", "patient", "detail")} for e in c.audit.entries[-200:][::-1]])
+    return (c, checkins.phone(c, who), checkins.desk(c), gr.update(choices=choices, value=ref), checkins.case(c, ref), c.table(), log)
+
+
+def ck_start(c, who):
+    return ck_view(c or checkins.CheckIns(PATIENTS), who)
+
+
+def ck_answer(choice):
+    def act(c, who, text):
+        c = c or checkins.CheckIns(PATIENTS)
+        if choice is None and not (text or "").strip():
+            gr.Warning("Write a few words first, or press one of the three buttons.")
+            return (*ck_view(c, who), "")
+        t = c.reply(who, choice, text)
+        if t["level"] == checkins.RED:        # on a small screen the reply sits above the button, so show it on top as well
+            gr.Warning(checkins.AUTO["crisis" if t["crisis"] else "red"], duration=None, title="Read this now")
+        else:
+            gr.Info("The reply is on the patient's phone.")
+        return (*ck_view(c, who, who), "")
+    return act
+
+
+def ck_step(step):
+    def act(c, who, picked):
+        c = c or checkins.CheckIns(PATIENTS)
+        if step == "send":
+            n = c.send()
+            gr.Info(f"{n} check-ins approved. {c.count(checkins.NO_CONTACT)} patients with no mobile or email are on the phone list. Nothing was really sent."
+                    if n else "This round has already been sent.")
+        elif step == "others":
+            n = c.others_reply(keep=who)
+            gr.Info(f"{n} invented patients answered." if n else "Send the check-ins first, or everyone who will answer has answered.")
+        else:
+            n = c.end_of_day()
+            gr.Info(f"{n} patients did not answer and are now on the phone list." if n else "Nobody is waiting to answer.")
+        return ck_view(c, who)
+    return act
+
+
+def ck_write_to(c, who, picked, note):
+    c = c or checkins.CheckIns(PATIENTS)
+    if picked and c.write(picked, note):
+        gr.Info("Shown on the patient's phone." if picked == who else "Written (demo). To see it arrive, play this patient on the left if they are listed.")
+        note = ""
+    else:
+        gr.Warning("Open a patient and write a few words first.")
+    return (*ck_view(c, who, picked), note)
+
+
+def ck_record(c, who, picked, outcome):
+    c = c or checkins.CheckIns(PATIENTS)
+    if not picked or not outcome:
+        gr.Warning("Open a patient and choose what happened first.")
+        return (*ck_view(c, who, picked), outcome)
+    if c.close(picked, outcome):
+        gr.Info("Recorded. The next most urgent patient is open.")
+        return (*ck_view(c, who), None)
+    gr.Warning("Recorded, but this patient stays on the list until someone reaches them.")
+    return (*ck_view(c, who, picked), None)
+
+
 # ------------------------------------------------------------------ the app
 def build() -> gr.Blocks:
     extra = {} if _THEME_IN_LAUNCH else {"theme": _theme(), "css": CSS}
@@ -197,7 +269,7 @@ def build() -> gr.Blocks:
                     gr.Markdown(f"[Also on YouTube]({WHY_AGENTS_YOUTUBE})")
                 gr.Markdown("### Choose what you want to do")
                 tiles = [("res", "🫀  Health results in 3D", "t-res"), ("flu", "💉  Flu vaccine tracker", "t-flu"), ("reg", "👥  Practice registers", "t-reg"),
-                         ("chk", "💬  Check-ins for vulnerable patients", "t-chk"), ("rx", "💊  Prescription with Virtual MDT", "t-rx"),
+                         ("chk", "💬  Check-ins: patient and surgery", "t-chk"), ("rx", "💊  Prescription with Virtual MDT", "t-rx"),
                          ("trd", "📈  Local and national health trends", "t-trd"), ("gov", "🛡️  About and governance", "t-gov")]
                 buttons = {}
                 for row in (tiles[:4], tiles[4:]):
@@ -274,7 +346,7 @@ def build() -> gr.Blocks:
                             f"through the surgery this season, and **{len(vr)}** are on the vulnerable-patient register: "
                             f"{(vr.tier == 1).sum()} in tier 1 (weekly check-in), {(vr.tier == 2).sum()} in tier 2 (fortnightly) "
                             f"and {(vr.tier == 3).sum()} in tier 3 (monthly). The tiers come from fixed rules the practice can "
-                            "see and change, not from the AI. Check-ins start in version 0.4.")
+                            "see and change, not from the AI. Open Check-ins to write to them and act on their answers.")
                 with gr.Tabs():
                     with gr.Tab("Vulnerable patients"):
                         gr.Dataframe(vr, wrap=True, interactive=False)
@@ -283,10 +355,45 @@ def build() -> gr.Blocks:
 
             # ---------------------------------------------------------- LATER MODULES
             with gr.Tab("Check-ins", id="chk"):
-                gr.Markdown("### Coming in version 0.4\nRegular short check-ins for vulnerable patients by text or email. "
-                            "Replies are sorted by fixed safety rules first: **red** replies (for example \"fell and can't get up\") "
-                            "get an instant message to call 999 and an alert to the duty GP; **amber** replies get a same-day phone "
-                            "call; no reply gets a phone call. The AI can only make a reply more urgent, never less.")
+                gr.Markdown("### Check-ins: the patient answers, the surgery acts\nTry both sides. Send the messages as the surgery, answer as the "
+                            "patient, then deal with the answer as the GP. Fixed safety rules sort every answer straight away.")
+                gr.HTML("<div class='gs-warn'>⚠️ This is a demo and nobody reads these messages. If you are really unwell, call 999 in an "
+                        "emergency or 111 for urgent help." + ("" if checkins.RULES_CHECKED_BY else " The wording rules have not been signed off by a named clinician yet.") + "</div>")
+                ck_state = gr.State(None)
+                with gr.Row(equal_height=False):
+                    with gr.Column(min_width=330):
+                        gr.Markdown("### 📱 Patient")
+                        ck_who = gr.Dropdown(CK_PEOPLE, value=CK_PEOPLE[0][1], label="You are playing this invented patient")
+                        ck_phone = gr.HTML()
+                        with gr.Column(elem_classes=["gs-big"]):
+                            ck_fine = gr.Button(checkins.FINE)
+                            ck_help = gr.Button(checkins.HELP)
+                            ck_call = gr.Button(checkins.CALL)
+                        ck_text = gr.Textbox(label="Or write how you feel", placeholder="For example: my tablets have run out", max_length=500, lines=2)
+                        ck_say = gr.Button("Send my message", variant="primary")
+                        gr.Examples([["My chest feels tight"], ["No chest pain, feeling fine"], ["I fell but I am all right now"], ["I have run out of my tablets"]],
+                                    ck_text, label="Examples to try")
+                    with gr.Column(min_width=330):
+                        gr.Markdown("### 🩺 Surgery")
+                        with gr.Column(elem_classes=["gs-big"]):
+                            ck_send = gr.Button("1. Approve and send this round of check-ins", variant="primary")
+                            ck_rest = gr.Button("2. Let the other invented patients answer")
+                            ck_end = gr.Button("3. End of day: who has not answered?")
+                        ck_desk = gr.HTML()
+                        ck_pick = gr.Dropdown([], label="Open a patient (most urgent first)")
+                        ck_case = gr.HTML()
+                        ck_note = gr.Textbox(label="Write to this patient", placeholder="For example: The nurse will phone you at 2 pm", max_length=500)
+                        ck_write = gr.Button("Send to the patient")
+                        ck_out = gr.Radio(checkins.OUTCOMES, label="What happened?")
+                        ck_close = gr.Button("✅  Record what happened", variant="primary")
+                with gr.Accordion("The whole action list as a table", open=False):
+                    ck_table = gr.Dataframe(wrap=True, interactive=False)
+                with gr.Accordion("How answers are sorted", open=False):
+                    gr.Markdown("Rules only, no AI in this version. What a patient writes can make an answer more urgent than the button they pressed, "
+                                "never less. A later \"I am fine\" does not close an open case: only staff can.")
+                    gr.Dataframe(checkins.rules_table(), wrap=True, interactive=False)
+                with gr.Accordion("Check-in log (this visit only; patients shown as fingerprints)", open=False):
+                    ck_log = gr.Dataframe(wrap=True, interactive=False)
             with gr.Tab("Prescription with Virtual MDT", id="rx"):
                 gr.Markdown("### Prescription with Virtual MDT\nWhen a flu review or a check-in raises a medicines question, "
                             "VirtualMDT-Rx convenes a virtual team of expert agents (pharmacist, allergy, guidance and specialists "
@@ -298,6 +405,14 @@ def build() -> gr.Blocks:
                             "compared with Leeds, West Yorkshire and England. They count whole populations, never single patients, and have "
                             "nothing to do with the invented patients in the rest of this app. The practice did not take part in making this page.")
                 gr.HTML(trends.summary())
+                gr.Markdown("### Ask about one condition")
+                with gr.Row():
+                    tr_for = gr.Radio(trends.READERS, value=trends.READERS[0], label="I am a", min_width=260)
+                    tr_pick = gr.Dropdown([(c["name"], c["key"]) for c in trends.ordered()], value=trends.ordered()[0]["key"], label="Condition", min_width=260)
+                tr_card = gr.HTML(trends.explore(trends.ordered()[0]["key"], trends.READERS[0]))
+                with gr.Row(elem_classes=["gs-big"]):
+                    tr_chk = gr.Button("💬  Go to check-ins")
+                    tr_flu = gr.Button("💉  Go to the flu tracker")
                 gr.HTML(trends.towers())
                 gr.Markdown("### Long-term conditions, 2021/22 to 2025/26\nHover over or tap a point to see its year and value.")
                 gr.HTML(trends.cards())
@@ -334,6 +449,21 @@ def build() -> gr.Blocks:
         ref_res.submit(show_results, ref_res, res_outs)
         demo.load(show_results, who, res_outs)
         demo.load(trends.flu, None, trend_flu)
+        ck = [ck_state, ck_phone, ck_desk, ck_pick, ck_case, ck_table, ck_log]
+        demo.load(ck_start, [ck_state, ck_who], ck)
+        ck_who.change(ck_start, [ck_state, ck_who], ck)
+        for b, choice in ((ck_fine, checkins.FINE), (ck_help, checkins.HELP), (ck_call, checkins.CALL), (ck_say, None)):
+            b.click(ck_answer(choice), [ck_state, ck_who, ck_text], [*ck, ck_text])
+        ck_text.submit(ck_answer(None), [ck_state, ck_who, ck_text], [*ck, ck_text])
+        for b, step in ((ck_send, "send"), (ck_rest, "others"), (ck_end, "end")):
+            b.click(ck_step(step), [ck_state, ck_who, ck_pick], ck)
+        ck_pick.input(lambda c, ref: checkins.case(c, ref), [ck_state, ck_pick], ck_case)
+        ck_write.click(ck_write_to, [ck_state, ck_who, ck_pick, ck_note], [*ck, ck_note])
+        ck_close.click(ck_record, [ck_state, ck_who, ck_pick, ck_out], [*ck, ck_out])
+        tr_pick.change(trends.explore, [tr_pick, tr_for], tr_card)
+        tr_for.change(trends.explore, [tr_pick, tr_for], tr_card)
+        tr_flu.click(lambda: gr.Tabs(selected="flu"), None, tabs)
+        tr_chk.click(lambda: gr.Tabs(selected="chk"), None, tabs)
         outs = [season, head, cards, pend, outb, l_phone, l_home, l_no, audit]
         b_week.click(week, [season, target], outs)
         b_ok.click(approve, [season, target], outs)

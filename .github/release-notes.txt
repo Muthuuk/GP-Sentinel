@@ -1,9 +1,8 @@
-# Local and national health trends from open data
-GP-Sentinel v0.3.0 opens the Health trends page with real, published figures.
-- 16 long-term conditions at Alwoodley Medical Centre (North Leeds) compared with Leeds, West Yorkshire and England, 2021/22 to 2025/26, as 3D towers, graphs and a table.
-- Fixed, visible rules decide which conditions are above England and rising faster, never the AI.
-- Winter flu: weekly hospital admissions in England, read from the UKHSA open data service with a stored copy as back-up, and vaccine uptake against last season.
-- Antibiotic prescribing (April to June 2026) and the 2025 deprivation score.
-- Every figure shows its date and source. Contains public sector information licensed under the Open Government Licence v3.0.
-- Check-ins for vulnerable patients move to v0.4.
-Research demonstrator. All patients are invented. Not a medical device. No message is ever sent.
+# Two-way check-ins for patients and GPs
+GP-Sentinel v0.4.0 lets both sides take part, on invented patients only.
+- Patient screen: answer a check-in with one of three big buttons or in your own words, and get an instant reply.
+- Surgery screen: a most-urgent-first list, the patient's own words, a message box and a recorded outcome for every case.
+- Fixed safety rules, no AI in this version: possible emergencies get 999 or 111 advice at once and alert the duty GP; unknown words go to a person, never to "fine"; no reply means a phone call; only staff can close a case.
+- Health trends: ask about one condition as a patient or as a GP.
+- The wording rules are not yet signed off by a named clinician, and the screen says so.
+Research demonstrator. Not a medical device. No message is ever sent.

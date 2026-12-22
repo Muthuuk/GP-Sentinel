@@ -156,6 +156,36 @@ def towers() -> str:
     return _frame("towers3d.html", data, "3D towers: the six most common conditions in Alwoodley, Leeds, West Yorkshire and England", 560)
 
 
+READERS = ["Patient or carer", "GP or practice team"]
+RISK = {"ndh", "ob", "smk"}          # risks rather than illnesses, so the wording differs
+
+
+def explore(key: str, reader: str) -> str:
+    """One condition, explained for the person asking. General information only, never personal advice."""
+    c = next(x for x in DATA["conditions"] if x["key"] == key)
+    now, eng, n = c["practice"][-1], c["england"][-1], c["practice_count"][-1]
+    colour, word = LOOK[verdict(c)]
+    if reader == READERS[0]:
+        what = "Being at risk is not the same as being ill, and it can often be changed." if key in RISK else "Many people live well with it when it is checked and treated."
+        body = (f"<p>{escape(c['plain'])} {what}</p><p>At Alwoodley Medical Centre about <b>{round(now)} in every 100</b> patients ({c['ages']}) have this on their "
+                f"record. In England it is about {round(eng)} in 100.</p>" if now >= 1.5 else
+                f"<p>{escape(c['plain'])} {what}</p><p>At Alwoodley Medical Centre about <b>{round(now * 10)} in every 1,000</b> patients ({c['ages']}) have this on "
+                f"their record. In England it is about {round(eng * 10)} in 1,000.</p>")
+        body += ("<p><b>Questions you could ask your surgery</b></p><ul><li>Should I be checked for this?</li><li>If I already have it, when is my next review?</li>"
+                 "<li>What can I do myself that would help most?</li></ul><p>These figures say nothing about your own health. "
+                 '<a href="https://www.nhs.uk/conditions/" target="_blank" rel="noopener">Read about conditions on the NHS website</a>.</p>')
+    else:
+        gap = round(n - n * eng / now)
+        body = (f"<p><b>{n:,} patients</b> are on this register ({now:.1f}%, {c['ages']}). At England's rate it would be about {n - gap:,}, "
+                f"so the register is about <b>{abs(gap):,} {'larger' if gap >= 0 else 'smaller'}</b>. This is not adjusted for age.</p>"
+                "<p><b>Questions for the practice team</b></p><ul>"
+                + ("<li>Is this more illness, better case finding, or a change in recording?</li>" if verdict(c) in (FLAG, HIGH) else
+                   "<li>Is this less illness, or are some patients not yet found or recorded?</li>" if verdict(c) == LOW else
+                   "<li>Are any groups of patients missing from this register?</li>")
+                + "<li>Who on the register has not had a review this year?</li><li>Which of them are also on the vulnerable-patient list?</li></ul>")
+    return CSS + f'<div class="hr-sum" style="--v:{colour}"><b style="font-size:19px">{escape(c["name"])}</b> · {word}{body}</div>'
+
+
 def table() -> pd.DataFrame:
     rows = [(c["name"], c["ages"], *(f'{(c[k][-1] if isinstance(c[k], list) else c[k]):.1f}' for k, _ in AREAS),
              f'{change(c["practice"]):+.1f}', f'{change(c["england"]):+.1f}', DATA["years"][first(c["practice"])], LOOK[verdict(c)][1]) for c in ordered()]
