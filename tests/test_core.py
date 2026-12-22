@@ -10,7 +10,7 @@ from gpsentinel.flu_rules import cohort_for, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, INVITED, PHONE, REMINDED1, REMINDED2, FluSeason
 from gpsentinel.registers import vulnerable_tier
 from gpsentinel.synthetic import practice
-from gpsentinel import results, view3d
+from gpsentinel import results, trends, view3d
 from gpsentinel.results import ACT, OK, WATCH
 
 
@@ -176,3 +176,62 @@ def test_patient_text_cannot_break_the_picture():
 
 def test_examples_exist():
     assert len(results.examples(practice())) == 5
+
+
+def test_open_data_adds_up():
+    """Percent and count imply a list size. Conditions counted over the same ages must imply the same one."""
+    for who, slack in (("practice", 0.004), ("england", 0.0005)):
+        for i, year in enumerate(trends.DATA["years"]):
+            sizes = {}
+            for c in trends.DATA["conditions"]:
+                if c[who][i] is not None:
+                    sizes.setdefault(c["ages"], []).append(100 * c[who + "_count"][i] / c[who][i])
+            for ages, s in sizes.items():
+                assert max(s) / min(s) - 1 < slack, (who, year, ages, s)
+    for c in trends.DATA["conditions"]:
+        assert c["low"] < c["practice"][-1] < c["high"] and c["indicator_id"]
+        assert (c["practice"][2] is None) == (c["england"][2] is None)
+
+
+def test_trend_rules():
+    base = dict(practice=[5.0, 6.0], england=[5.0, 5.4], low=5.5, high=6.5)
+    assert trends.verdict(base) == trends.FLAG
+    assert trends.verdict(base | dict(england=[4.0, 5.4])) == trends.HIGH          # England rose more
+    assert trends.verdict(base | dict(practice=[5.6, 6.0], england=[5.4, 5.4])) == trends.HIGH    # rise could be chance
+    assert trends.verdict(base | dict(england=[5.0, 5.5])) == trends.SAME == trends.verdict(base | dict(england=[5.0, 6.5]))
+    assert trends.verdict(base | dict(england=[5.0, 6.6])) == trends.LOW
+    assert trends.change([None, 2.0, 3.5]) == 1.5
+
+
+def test_trends_show_date_and_source(monkeypatch):
+    monkeypatch.setitem(trends._CACHE, "at", float("inf"))        # no internet call in this test
+    for s in trends.DATA["sources"].values():
+        assert s["url"].startswith("https://") and s["published"]
+    page = trends.other_cards() + trends.flu(date(2026, 12, 22))
+    for key in ("antibiotics", "deprivation", "uptake", "admissions"):
+        assert trends.DATA["sources"][key]["published"] in page and trends.DATA["sources"][key]["url"] in page
+    assert "not adjusted for age" in trends.summary() and "Stored copy" in page and "weeks old" not in page
+    assert "weeks old" in trends.flu(date(2027, 2, 1))
+
+
+def test_flu_live_or_stored(monkeypatch):
+    row = dict(age="all", geography="England", in_reporting_delay_period=False)
+    good = lambda url: dict(results=[row | dict(date="2026-12-07", metric_value=13.9), row | dict(date="2026-12-14", metric_value=11.1),
+                                     row | dict(date="2026-12-21", metric_value=2.0, in_reporting_delay_period=True)])
+
+    def fresh(download):
+        monkeypatch.setattr(trends, "_CACHE", {"at": 0.0, "weeks": None})
+        return trends.flu_weeks(date(2026, 12, 23), download)
+
+    weeks, live = fresh(good)
+    assert live and weeks[-1] == dict(week="2026-12-14", rate=11.1)               # the unfinished week is left out
+    def down(url):
+        raise OSError("no internet")
+    old = lambda url: dict(results=[row | dict(date="2026-10-05", metric_value=2.1)])
+    odd = lambda url: dict(results=[row | dict(date="2026-12-14", metric_value=9999)])
+    for bad in (down, old, odd, lambda url: {}):
+        assert fresh(bad) == (trends.DATA["flu_admissions"], False)
+
+
+def test_card_text_is_dark_in_dark_mode():
+    assert ".hr-card p" in view3d.CSS and "color:#1d2733 !important" in view3d.CSS and view3d.CSS in trends.CSS

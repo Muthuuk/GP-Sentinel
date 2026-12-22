@@ -67,6 +67,8 @@ CSS = """
   box-shadow:0 6px 18px rgba(20,28,43,.12)}
 .hr-sum b,.hr-sum li,.hr-sum p{color:#1d2733}
 .hr-sum ul{margin:6px 0 6px 20px}
+/* The app's dark mode paints text near-white; these cards stay white, so their text must stay dark. */
+.hr-card p,.hr-card div,.hr-card span,.hr-card small,.hr-sum,.hr-sum p,.hr-sum b,.hr-sum li,.hr-sum ul{color:#1d2733 !important}
 @media (prefers-reduced-motion:reduce){.hr-card{transition:none}.hr-card:hover{transform:none}}
 </style>
 """

@@ -1,9 +1,9 @@
-# Health results in 3D and a guided video tour
-GP-Sentinel v0.2.0 shows patients' health results in pictures and adds a narrated tour.
-- Health results: a turning 3D body with six organs or vessels coloured by the newest result, a graph over time for each test, and the same numbers as a table.
-- Tests covered: blood pressure, oxygen level, haemoglobin, non-HDL cholesterol, average blood sugar (HbA1c) and kidney function (eGFR).
-- Fixed, visible ranges decide each colour, never the AI. The ranges are not yet signed off by a named clinician, and the screen says so.
-- Practice-wide 3D towers show which results are most often outside the usual range in each age band.
-- Guided-tour video with voice and captions, stored inside the app so it plays where YouTube is blocked.
-- Check-ins move to v0.3 and open-data health trends to v0.4.
-Research demonstrator on invented data. Not a medical device. No message is ever sent.
+# Local and national health trends from open data
+GP-Sentinel v0.3.0 opens the Health trends page with real, published figures.
+- 16 long-term conditions at Alwoodley Medical Centre (North Leeds) compared with Leeds, West Yorkshire and England, 2021/22 to 2025/26, as 3D towers, graphs and a table.
+- Fixed, visible rules decide which conditions are above England and rising faster, never the AI.
+- Winter flu: weekly hospital admissions in England, read from the UKHSA open data service with a stored copy as back-up, and vaccine uptake against last season.
+- Antibiotic prescribing (April to June 2026) and the 2025 deprivation score.
+- Every figure shows its date and source. Contains public sector information licensed under the Open Government Licence v3.0.
+- Check-ins for vulnerable patients move to v0.4.
+Research demonstrator. All patients are invented. Not a medical device. No message is ever sent.

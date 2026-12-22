@@ -4,6 +4,7 @@ Modules in this version:
   M1  practice registers (synthetic practice list, flu-eligible and vulnerable-patient registers)
   M2  flu vaccine tracker (eligibility, invites and reminders on a simulated practice clock, uptake)
   M8  health results (3D body, trend graphs, practice-wide 3D towers) with fixed, visible rules
-Later versions add check-ins (M3), the VirtualMDT-Rx handover (M4), reports (M5) and open-data analytics (M7).
+  M7  local and national health trends from published open data, with fixed rules for every label
+Later versions add check-ins (M3), the VirtualMDT-Rx handover (M4) and reports (M5).
 """
-__version__ = "0.2.0"
+__version__ = "0.3.0"

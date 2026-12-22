@@ -9,7 +9,7 @@ canvas{position:absolute;inset:0;touch-action:pan-y;cursor:grab}
 @media(max-width:640px){.n{font-size:11px}.a{font-size:10px;width:52px}#tip{font-size:13px}}
 </style><body><div id="tip">Taller tower = more patients in that age band with a reading outside the usual range (%). Drag to turn.</div>
 <script src="__THREE__"></script><script>
-const D=__DATA__,T=window.THREE;let ren;try{ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){}
+const D=__DATA__,T=window.THREE;if(D.tip)document.getElementById('tip').textContent=D.tip;let ren;try{ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){}
 if(!ren)document.getElementById('tip').textContent='This browser cannot show 3D. The same numbers are in the table below.';else{
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200),g=new T.Group(),tags=[];scene.add(g);document.body.prepend(ren.domElement);ren.setPixelRatio(Math.min(devicePixelRatio,2));
  scene.add(new T.HemisphereLight(0xe6efff,0x1b2638,2));const k=new T.DirectionalLight(0xffffff,2.8);k.position.set(5,9,7);scene.add(k);
@@ -19,8 +19,8 @@ if(!ren)document.getElementById('tip').textContent='This browser cannot show 3D.
  const tag=(c,t,x,y,z)=>{const e=document.createElement('div');e.className=c;e.textContent=t;document.body.append(e);tags.push([e,new T.Vector3(x,y,z)])};
  // oldest band at the back, because its towers are tallest and would hide the others
  D.values.slice().reverse().forEach((row,j)=>{row.forEach((v,i)=>{const h=Math.max(v/top*HI,.03),m=new T.Mesh(new T.BoxGeometry(.85,h,.85),new T.MeshStandardMaterial({color:lo.clone().lerp(hi,v/top),roughness:.45}));
-  m.position.set(X(i),h/2,Z(j));g.add(m);tag('n',v+'%',X(i),h+.24,Z(j))});tag('a',D.bands[nz-1-j],X(nx-1)+1.75,.1,Z(j))});
- const SHORT=['BP','Oxygen','Hb','Chol.','Sugar','Kidney'];D.tests.forEach((t,i)=>tag('a',innerWidth<640?SHORT[i]:t,X(i),0,Z(nz-1)+1.35));
+  m.position.set(X(i),h/2,Z(j));g.add(m);tag('n',(D.tip?v.toFixed(1):v)+'%',X(i),h+.24,Z(j))});tag('a',D.bands[nz-1-j],X(nx-1)+(innerWidth<640?1.62:1.75),.1,Z(j))});
+ const SHORT=D.short||['BP','Oxygen','Hb','Chol.','Sugar','Kidney'];D.tests.forEach((t,i)=>tag('a',innerWidth<640?SHORT[i]:t,X(i),0,Z(nz-1)+1.35));
  let yaw=innerWidth<640?-.1:-.32,drag=null,held=0,fixed=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=ren.domElement;
  cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;held=1}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
  const size=()=>{const w=innerWidth,h=innerHeight;ren.setSize(w,h);cam.aspect=w/h;const d=Math.max(1,1.75/cam.aspect);w<640?cam.position.set(0,38,25):cam.position.set(0,13.9*d,14.2*d);cam.lookAt(.3,w<640?.2:.8,0);cam.updateProjectionMatrix()};

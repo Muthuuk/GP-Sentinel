@@ -1,0 +1,792 @@
+{
+ "read_on": "2026-12-22",
+ "licence": "Open Government Licence v3.0. Crown copyright.",
+ "areas": {
+  "practice": "Alwoodley Medical Centre",
+  "practice_code": "B86008",
+  "leeds": "Leeds",
+  "west_yorkshire": "West Yorkshire",
+  "england": "England"
+ },
+ "sources": {
+  "conditions": {
+   "name": "GP quality data (Quality and Outcomes Framework) 2025/26, NHS England, from the National General Practice Profiles, Department of Health and Social Care",
+   "published": "December 2026",
+   "url": "https://fingertips.phe.org.uk/profile/general-practice"
+  },
+  "antibiotics": {
+   "name": "NHS Business Services Authority, from the National General Practice Profiles",
+   "published": "October 2026",
+   "url": "https://fingertips.phe.org.uk/profile/general-practice"
+  },
+  "deprivation": {
+   "name": "English Indices of Deprivation 2025, Ministry of Housing, Communities and Local Government, from the National General Practice Profiles",
+   "published": "November 2025",
+   "url": "https://fingertips.phe.org.uk/profile/general-practice"
+  },
+  "uptake": {
+   "name": "UK Health Security Agency, national flu and COVID-19 surveillance report, week 51",
+   "published": "17 December 2026",
+   "url": "https://www.gov.uk/government/statistics/national-flu-and-covid-19-surveillance-reports-2026-to-2027-season/national-flu-and-covid-19-surveillance-report-17-december-2026-week-51"
+  },
+  "admissions": {
+   "name": "UK Health Security Agency data dashboard",
+   "published": "17 December 2026",
+   "url": "https://ukhsa-dashboard.data.gov.uk/respiratory-viruses/influenza"
+  }
+ },
+ "years": [
+  "2021/22",
+  "2022/23",
+  "2023/24",
+  "2024/25",
+  "2025/26"
+ ],
+ "conditions": [
+  {
+   "key": "bp",
+   "indicator_id": 219,
+   "name": "High blood pressure",
+   "plain": "Blood pressure that stays too high. It raises the risk of heart attack and stroke.",
+   "ages": "all ages",
+   "practice": [
+    14.6682,
+    15.018,
+    15.8801,
+    16.3829,
+    16.8184
+   ],
+   "practice_count": [
+    2838,
+    2927,
+    3089,
+    3146,
+    3214
+   ],
+   "low": 15.9989,
+   "high": 17.6711,
+   "england": [
+    13.9679,
+    14.4226,
+    14.7925,
+    15.2297,
+    15.7644
+   ],
+   "england_count": [
+    8604825,
+    8996512,
+    9350858,
+    9711491,
+    10037874
+   ],
+   "leeds": 14.2479,
+   "west_yorkshire": 15.6712
+  },
+  {
+   "key": "dep",
+   "indicator_id": 848,
+   "name": "Depression",
+   "plain": "Recorded by the surgery as having depression.",
+   "ages": "18 and over",
+   "practice": [
+    13.7519,
+    14.2213,
+    null,
+    14.9372,
+    14.8242
+   ],
+   "practice_count": [
+    2035,
+    2114,
+    null,
+    2188,
+    2167
+   ],
+   "low": 13.9389,
+   "high": 15.7554,
+   "england": [
+    12.6537,
+    13.2498,
+    null,
+    14.2658,
+    14.8912
+   ],
+   "england_count": [
+    6235456,
+    6618681,
+    null,
+    7317368,
+    7644635
+   ],
+   "leeds": 13.2692,
+   "west_yorkshire": 15.0787
+  },
+  {
+   "key": "ndh",
+   "indicator_id": 93797,
+   "name": "High risk of type 2 diabetes",
+   "plain": "Blood sugar above normal but not yet diabetes (the NHS calls it non-diabetic hyperglycaemia).",
+   "ages": "18 and over",
+   "practice": [
+    10.6771,
+    11.4834,
+    13.0696,
+    13.5104,
+    14.8037
+   ],
+   "practice_count": [
+    1580,
+    1707,
+    1936,
+    1979,
+    2164
+   ],
+   "low": 13.919,
+   "high": 15.7343,
+   "england": [
+    6.0921,
+    7.1002,
+    8.1678,
+    9.1898,
+    9.8612
+   ],
+   "england_count": [
+    3002025,
+    3546762,
+    4142399,
+    4713729,
+    5062393
+   ],
+   "leeds": 9.5353,
+   "west_yorkshire": 11.893
+  },
+  {
+   "key": "ob",
+   "indicator_id": 94136,
+   "name": "Obesity",
+   "plain": "A body weight high enough to affect health. Counted in a new way since 2023/24, so earlier years are left out.",
+   "ages": "18 and over",
+   "practice": [
+    null,
+    null,
+    12.7186,
+    14.4115,
+    14.5848
+   ],
+   "practice_count": [
+    null,
+    null,
+    1884,
+    2111,
+    2132
+   ],
+   "low": 13.7058,
+   "high": 15.51,
+   "england": [
+    null,
+    null,
+    12.7992,
+    13.8798,
+    14.319
+   ],
+   "england_count": [
+    null,
+    null,
+    6491279,
+    7119370,
+    7350894
+   ],
+   "leeds": 13.4009,
+   "west_yorkshire": 15.4907
+  },
+  {
+   "key": "dm",
+   "indicator_id": 241,
+   "name": "Diabetes",
+   "plain": "The body cannot keep blood sugar at a healthy level.",
+   "ages": "17 and over",
+   "practice": [
+    7.3803,
+    7.6627,
+    7.9702,
+    8.169,
+    8.6612
+   ],
+   "practice_count": [
+    1108,
+    1155,
+    1200,
+    1218,
+    1288
+   ],
+   "low": 7.9747,
+   "high": 9.4007,
+   "england": [
+    7.2571,
+    7.4528,
+    7.6554,
+    7.8946,
+    8.1335
+   ],
+   "england_count": [
+    3625401,
+    3774801,
+    3938080,
+    4109134,
+    4237794
+   ],
+   "leeds": 7.322,
+   "west_yorkshire": 9.0047
+  },
+  {
+   "key": "smk",
+   "indicator_id": 91280,
+   "name": "Smoking",
+   "plain": "Recorded by the surgery as a current smoker.",
+   "ages": "15 and over",
+   "practice": [
+    9.011,
+    8.8056,
+    7.7402,
+    7.6012,
+    7.1234
+   ],
+   "practice_count": [
+    1394,
+    1372,
+    1206,
+    1175,
+    1101
+   ],
+   "low": 6.5102,
+   "high": 7.7896,
+   "england": [
+    15.389,
+    14.7109,
+    14.0982,
+    13.476,
+    12.8751
+   ],
+   "england_count": [
+    7901579,
+    7664426,
+    7463570,
+    7219466,
+    6906789
+   ],
+   "leeds": 13.8714,
+   "west_yorkshire": 14.5894
+  },
+  {
+   "key": "ast",
+   "indicator_id": 90933,
+   "name": "Asthma",
+   "plain": "Airways that tighten and make breathing hard.",
+   "ages": "6 and over",
+   "practice": [
+    6.4629,
+    6.5199,
+    6.6305,
+    6.5922,
+    6.6981
+   ],
+   "practice_count": [
+    1163,
+    1185,
+    1209,
+    1192,
+    1208
+   ],
+   "low": 6.1455,
+   "high": 7.2966,
+   "england": [
+    6.4716,
+    6.5203,
+    6.5255,
+    6.5555,
+    6.5609
+   ],
+   "england_count": [
+    3745077,
+    3826470,
+    3886879,
+    3944639,
+    3946780
+   ],
+   "leeds": 6.1883,
+   "west_yorkshire": 7.1213
+  },
+  {
+   "key": "ckd",
+   "indicator_id": 258,
+   "name": "Long-term kidney disease",
+   "plain": "Kidneys that do not clean the blood as well as they should.",
+   "ages": "18 and over",
+   "practice": [
+    3.3113,
+    5.2809,
+    5.4074,
+    5.5707,
+    5.9926
+   ],
+   "practice_count": [
+    490,
+    785,
+    801,
+    816,
+    876
+   ],
+   "low": 5.4142,
+   "high": 6.6285,
+   "england": [
+    3.9835,
+    4.1895,
+    4.4124,
+    4.6364,
+    4.8601
+   ],
+   "england_count": [
+    1962990,
+    2092785,
+    2237802,
+    2378168,
+    2495011
+   ],
+   "leeds": 4.0624,
+   "west_yorkshire": 4.7335
+  },
+  {
+   "key": "can",
+   "indicator_id": 276,
+   "name": "Cancer",
+   "plain": "Anyone with a cancer diagnosis on the surgery's list, including people who have finished treatment.",
+   "ages": "all ages",
+   "practice": [
+    3.9229,
+    4.3253,
+    4.6011,
+    4.8326,
+    4.9398
+   ],
+   "practice_count": [
+    759,
+    843,
+    895,
+    928,
+    944
+   ],
+   "low": 4.4775,
+   "high": 5.4471,
+   "england": [
+    3.3421,
+    3.4888,
+    3.6391,
+    3.8015,
+    3.9972
+   ],
+   "england_count": [
+    2058852,
+    2176254,
+    2300426,
+    2424102,
+    2545189
+   ],
+   "leeds": 3.2968,
+   "west_yorkshire": 3.5335
+  },
+  {
+   "key": "chd",
+   "indicator_id": 273,
+   "name": "Coronary heart disease",
+   "plain": "Narrowed blood vessels to the heart, which can cause angina or a heart attack.",
+   "ages": "all ages",
+   "practice": [
+    3.2045,
+    3.1914,
+    3.2233,
+    3.0933,
+    3.0874
+   ],
+   "practice_count": [
+    620,
+    622,
+    627,
+    594,
+    590
+   ],
+   "low": 2.7235,
+   "high": 3.4981,
+   "england": [
+    3.0136,
+    2.9863,
+    2.9727,
+    2.979,
+    3.0249
+   ],
+   "england_count": [
+    1856476,
+    1862774,
+    1879149,
+    1899633,
+    1926087
+   ],
+   "leeds": 2.484,
+   "west_yorkshire": 2.9875
+  },
+  {
+   "key": "af",
+   "indicator_id": 280,
+   "name": "Irregular heartbeat",
+   "plain": "Atrial fibrillation, which raises the risk of stroke.",
+   "ages": "all ages",
+   "practice": [
+    1.9847,
+    2.001,
+    2.2157,
+    2.2757,
+    2.2554
+   ],
+   "practice_count": [
+    384,
+    390,
+    431,
+    437,
+    431
+   ],
+   "low": 1.9465,
+   "high": 2.6119,
+   "england": [
+    2.0917,
+    2.1313,
+    2.1754,
+    2.2388,
+    2.3273
+   ],
+   "england_count": [
+    1288599,
+    1329458,
+    1375120,
+    1427589,
+    1481871
+   ],
+   "leeds": 1.895,
+   "west_yorkshire": 2.0796
+  },
+  {
+   "key": "stk",
+   "indicator_id": 212,
+   "name": "Stroke or mini-stroke",
+   "plain": "Has ever had a stroke or a mini-stroke (TIA).",
+   "ages": "all ages",
+   "practice": [
+    1.8245,
+    1.8574,
+    1.9432,
+    1.9997,
+    2.067
+   ],
+   "practice_count": [
+    353,
+    362,
+    378,
+    384,
+    395
+   ],
+   "low": 1.7721,
+   "high": 2.4098,
+   "england": [
+    1.814,
+    1.8469,
+    1.8593,
+    1.8888,
+    1.9425
+   ],
+   "england_count": [
+    1117509,
+    1152078,
+    1175341,
+    1204419,
+    1236853
+   ],
+   "leeds": 1.7966,
+   "west_yorkshire": 1.9724
+  },
+  {
+   "key": "copd",
+   "indicator_id": 253,
+   "name": "COPD (long-term lung disease)",
+   "plain": "Damaged lungs that make breathing hard, most often after years of smoking.",
+   "ages": "all ages",
+   "practice": [
+    1.3076,
+    1.2058,
+    1.203,
+    1.1561,
+    1.1774
+   ],
+   "practice_count": [
+    253,
+    235,
+    234,
+    222,
+    225
+   ],
+   "low": 0.9595,
+   "high": 1.4441,
+   "england": [
+    1.8704,
+    1.846,
+    1.859,
+    1.8944,
+    1.9496
+   ],
+   "england_count": [
+    1152272,
+    1151474,
+    1175163,
+    1207974,
+    1241404
+   ],
+   "leeds": 1.9085,
+   "west_yorkshire": 2.1055
+  },
+  {
+   "key": "smi",
+   "indicator_id": 90581,
+   "name": "Severe mental illness",
+   "plain": "Schizophrenia, bipolar disorder and other psychoses.",
+   "ages": "all ages",
+   "practice": [
+    1.1526,
+    1.2622,
+    1.1413,
+    1.2186,
+    1.1774
+   ],
+   "practice_count": [
+    223,
+    246,
+    222,
+    234,
+    225
+   ],
+   "low": 0.9595,
+   "high": 1.4441,
+   "england": [
+    0.9529,
+    0.997,
+    0.9632,
+    1.0167,
+    1.0401
+   ],
+   "england_count": [
+    587025,
+    621898,
+    608896,
+    648282,
+    662260
+   ],
+   "leeds": 1.0081,
+   "west_yorkshire": 1.0916
+  },
+  {
+   "key": "hf",
+   "indicator_id": 262,
+   "name": "Heart failure",
+   "plain": "The heart does not pump blood as well as it should.",
+   "ages": "all ages",
+   "practice": [
+    0.9613,
+    0.9389,
+    0.9871,
+    0.979,
+    1.1617
+   ],
+   "practice_count": [
+    186,
+    183,
+    192,
+    188,
+    222
+   ],
+   "low": 0.9454,
+   "high": 1.4268,
+   "england": [
+    0.9516,
+    0.9947,
+    1.0637,
+    1.098,
+    1.1829
+   ],
+   "england_count": [
+    586237,
+    620477,
+    672409,
+    700138,
+    753206
+   ],
+   "leeds": 1.1107,
+   "west_yorkshire": 1.134
+  },
+  {
+   "key": "dem",
+   "indicator_id": 247,
+   "name": "Dementia",
+   "plain": "Memory and thinking problems that get worse over time.",
+   "ages": "all ages",
+   "practice": [
+    0.7701,
+    0.7594,
+    0.8123,
+    0.8228,
+    0.7902
+   ],
+   "practice_count": [
+    149,
+    148,
+    158,
+    158,
+    151
+   ],
+   "low": 0.6153,
+   "high": 1.0141,
+   "england": [
+    0.7206,
+    0.738,
+    0.7626,
+    0.7824,
+    0.8057
+   ],
+   "england_count": [
+    443902,
+    460330,
+    482051,
+    498887,
+    513009
+   ],
+   "leeds": 0.7492,
+   "west_yorkshire": 0.7738
+  }
+ ],
+ "age65": {
+  "practice": 20.4343,
+  "leeds": 14.8392,
+  "west_yorkshire": 16.5064,
+  "england": 17.963,
+  "year": "2025"
+ },
+ "antibiotics": {
+  "period": "April to June 2026",
+  "per_1000": {
+   "practice": 95.7955,
+   "leeds": 90.6339,
+   "west_yorkshire": 105.165,
+   "england": 99.0763
+  },
+  "broad_percent": {
+   "practice": 7.726,
+   "leeds": 6.8941,
+   "west_yorkshire": 6.3005,
+   "england": 8.2097
+  }
+ },
+ "deprivation": {
+  "year": "2025",
+  "practice": 13.649,
+  "leeds": null,
+  "west_yorkshire": 27.808,
+  "england": 21.8095
+ },
+ "flu_uptake": {
+  "up_to": "2026-12-13",
+  "groups": [
+   [
+    "Aged 65 and over",
+    71.6,
+    72.8
+   ],
+   [
+    "Under 65 with a health condition",
+    37.8,
+    38.6
+   ],
+   [
+    "Pregnant women",
+    37.3,
+    36.5
+   ],
+   [
+    "Aged 2",
+    41.6,
+    42.1
+   ],
+   [
+    "Aged 3",
+    42.0,
+    43.1
+   ]
+  ]
+ },
+ "flu_admissions": [
+  {
+   "week": "2026-08-31",
+   "rate": 0.46
+  },
+  {
+   "week": "2026-09-07",
+   "rate": 0.7
+  },
+  {
+   "week": "2026-09-14",
+   "rate": 0.71
+  },
+  {
+   "week": "2026-09-21",
+   "rate": 1.2
+  },
+  {
+   "week": "2026-09-28",
+   "rate": 1.69
+  },
+  {
+   "week": "2026-10-05",
+   "rate": 2.14
+  },
+  {
+   "week": "2026-10-12",
+   "rate": 2.48
+  },
+  {
+   "week": "2026-10-19",
+   "rate": 2.64
+  },
+  {
+   "week": "2026-10-26",
+   "rate": 3.27
+  },
+  {
+   "week": "2026-11-02",
+   "rate": 3.8
+  },
+  {
+   "week": "2026-11-09",
+   "rate": 5.18
+  },
+  {
+   "week": "2026-11-16",
+   "rate": 9.71
+  },
+  {
+   "week": "2026-11-23",
+   "rate": 13.16
+  },
+  {
+   "week": "2026-11-30",
+   "rate": 15.72
+  },
+  {
+   "week": "2026-12-07",
+   "rate": 13.92
+  }
+ ]
+}

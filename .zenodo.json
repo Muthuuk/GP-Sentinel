@@ -1,12 +1,12 @@
 {
   "title": "GP-Sentinel: an AI agent helper for NHS GP surgeries - flu vaccine tracking, vulnerable-patient check-ins and safer prescribing (research demonstrator)",
   "upload_type": "software",
-  "description": "<p>GP-Sentinel helps a GP practice team keep two lists up to date: who still needs a flu vaccine, and how the most vulnerable patients are coping at home. It works out flu eligibility from a dated season table, drafts plain-English invites and at most two reminders for staff approval, moves housebound patients to a home-visit list and patients with no mobile or email to a phone or letter list, and shows uptake by group on 3D cards. Health results for invented patients are shown on a turning 3D body, as graphs over time and as practice-wide 3D towers, read by a fixed, visible table of ranges. Later versions add rule-first check-ins for vulnerable patients, a hand-over to VirtualMDT-Rx for prescribing questions, reports, and open-data analytics for recurring health issues in North Leeds and England. It is built with safety by design on the V model: every requirement is traced to a hazard and a test, and acceptance targets gate each release.</p><p>Research demonstrator on an invented practice: not a medical device, and no message is ever sent.</p>",
+  "description": "<p>GP-Sentinel helps a GP practice team keep two lists up to date: who still needs a flu vaccine, and how the most vulnerable patients are coping at home. It works out flu eligibility from a dated season table, drafts plain-English invites and at most two reminders for staff approval, moves housebound patients to a home-visit list and patients with no mobile or email to a phone or letter list, and shows uptake by group on 3D cards. Health results for invented patients are shown on a turning 3D body, as graphs over time and as practice-wide 3D towers, read by a fixed, visible table of ranges. A health trends page compares 16 long-term conditions, antibiotic use and deprivation in North Leeds (Alwoodley) with Leeds, West Yorkshire and England, and follows winter flu, from published open data. Later versions add rule-first check-ins for vulnerable patients, a hand-over to VirtualMDT-Rx for prescribing questions, and reports. It is built with safety by design on the V model: every requirement is traced to a hazard and a test, and acceptance targets gate each release.</p><p>Research demonstrator with invented patients: not a medical device, and no message is ever sent.</p>",
   "creators": [
     {"name": "Ramachandran, Muthu", "affiliation": "Forti5 Technologies Ltd; CAIDS, University of South Africa", "orcid": "0000-0002-5303-3100"}
   ],
   "license": "MIT",
   "access_right": "open",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "keywords": ["agentic AI", "primary care", "general practice", "flu vaccination", "vulnerable patients", "safety by design", "V model", "research demonstrator"]
 }

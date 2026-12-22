@@ -12,7 +12,7 @@ import os
 import gradio as gr
 import pandas as pd
 
-from gpsentinel import __version__, card3d, results, view3d
+from gpsentinel import __version__, card3d, results, trends, view3d
 from gpsentinel.consent import close_gate, open_gate
 from gpsentinel.flu_rules import SEASON, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, PHONE, FluSeason
@@ -37,16 +37,16 @@ WHY_AGENTS_YOUTUBE = "https://youtu.be/k60rONKJUDI"
 WHY_AGENTS_HTML = view3d.local_video("ai-healthcare-overview", "Why AI agents? Benefits and safety")
 
 HAZARDS = pd.DataFrame([
-    ("H1", "An emergency reply sits unread", "Planned v0.3: instant 999/111 reply and duty-GP alert"),
-    ("H2", "Rules miss worrying wording", "Planned v0.3: AI can raise but never lower a level"),
-    ("H3", "\"No chest pain\" read as chest pain", "Planned v0.3: negation handling with its own tests"),
+    ("H1", "An emergency reply sits unread", "Planned v0.4: instant 999/111 reply and duty-GP alert"),
+    ("H2", "Rules miss worrying wording", "Planned v0.4: AI can raise but never lower a level"),
+    ("H3", "\"No chest pain\" read as chest pain", "Planned v0.4: negation handling with its own tests"),
     ("H4", "Patient messaged too often, or after saying no", "Invite + 2 reminders maximum; declined patients locked out (T1, T3)"),
     ("H5", "Housebound patient keeps getting \"come in\" invites", "Home-visit list instead (T2)"),
     ("H6", "Patient with no phone or email is missed", "Phone or letter list from the start (T4)"),
     ("H7", "Message goes out without a human seeing it", "Every weekly batch needs staff approval (T7)"),
     ("H8", "Real patient data entered", "Invented practice only; nothing typed in is stored"),
     ("H9", "Wrong season rules", "Dated season table with sign-off warning"),
-    ("H10", "Open-data figures misread", "Planned v0.4: dates, sizes and comparisons shown on every card"),
+    ("H10", "Open-data figures misread", "Date and source on every figure; fixed rules for \"above\" and \"rising faster\"; age warning; weekly figures say when they are old"),
     ("H11", "A health result is misread", "Fixed ranges shown with their source; adults only; words and shapes as well as colour; sign-off warning"),
     ("H12", "Pictures or videos blocked on an NHS network", "3D library and videos stored in the app; the same results given as a table"),
 ], columns=["#", "Hazard", "Control in this version"])
@@ -183,7 +183,7 @@ def build() -> gr.Blocks:
         main = open_gate("GP-Sentinel", banner=False, intro_html=TOUR_HTML, intro_title=TOUR_TITLE)
         with gr.Row(elem_classes=["gs-bar"]):
             gr.Markdown(f"# GP-Sentinel\nHealth results in 3D, flu vaccines, vulnerable-patient check-ins and safer prescribing for GP surgeries · v{__version__}")
-        gr.HTML("<div class='gs-warn'>Research demonstrator on an invented practice. Not a medical device. "
+        gr.HTML("<div class='gs-warn'>Research demonstrator. All patients are invented; only Health trends uses real, published figures. Not a medical device. "
                 "Do not enter real patient details. No message is ever sent.</div>")
         season = gr.State(None)
 
@@ -274,7 +274,7 @@ def build() -> gr.Blocks:
                             f"through the surgery this season, and **{len(vr)}** are on the vulnerable-patient register: "
                             f"{(vr.tier == 1).sum()} in tier 1 (weekly check-in), {(vr.tier == 2).sum()} in tier 2 (fortnightly) "
                             f"and {(vr.tier == 3).sum()} in tier 3 (monthly). The tiers come from fixed rules the practice can "
-                            "see and change, not from the AI. Check-ins start in version 0.3.")
+                            "see and change, not from the AI. Check-ins start in version 0.4.")
                 with gr.Tabs():
                     with gr.Tab("Vulnerable patients"):
                         gr.Dataframe(vr, wrap=True, interactive=False)
@@ -283,21 +283,38 @@ def build() -> gr.Blocks:
 
             # ---------------------------------------------------------- LATER MODULES
             with gr.Tab("Check-ins", id="chk"):
-                gr.Markdown("### Coming in version 0.3\nRegular short check-ins for vulnerable patients by text or email. "
+                gr.Markdown("### Coming in version 0.4\nRegular short check-ins for vulnerable patients by text or email. "
                             "Replies are sorted by fixed safety rules first: **red** replies (for example \"fell and can't get up\") "
                             "get an instant message to call 999 and an alert to the duty GP; **amber** replies get a same-day phone "
                             "call; no reply gets a phone call. The AI can only make a reply more urgent, never less.")
             with gr.Tab("Prescription with Virtual MDT", id="rx"):
                 gr.Markdown("### Prescription with Virtual MDT\nWhen a flu review or a check-in raises a medicines question, "
                             "VirtualMDT-Rx convenes a virtual team of expert agents (pharmacist, allergy, guidance and specialists "
-                            "as needed) to check the draft prescription. The clinician always decides. From version 0.4, "
+                            "as needed) to check the draft prescription. The clinician always decides. In a later version, "
                             "GP-Sentinel will prepare the invented case for you to copy across.")
                 gr.Button("💊  Open VirtualMDT-Rx in a new tab", link=VIRTUALMDT_URL, variant="primary")
             with gr.Tab("Health trends", id="trd"):
-                gr.Markdown("### Coming in version 0.4\nPublished, whole-population figures (never patient records) showing which "
-                            "health problems keep coming back in North Leeds (Alwoodley) compared with Leeds, West Yorkshire and "
-                            "England: long-term conditions from the GP quality data, repeat antibiotic prescribing, flu uptake, "
-                            "winter illness and deprivation. Every figure shows its date and source.")
+                gr.Markdown("### Which health problems keep coming back?\nReal, published figures for Alwoodley Medical Centre in North Leeds, "
+                            "compared with Leeds, West Yorkshire and England. They count whole populations, never single patients, and have "
+                            "nothing to do with the invented patients in the rest of this app. The practice did not take part in making this page.")
+                gr.HTML(trends.summary())
+                gr.HTML(trends.towers())
+                gr.Markdown("### Long-term conditions, 2021/22 to 2025/26\nHover over or tap a point to see its year and value.")
+                gr.HTML(trends.cards())
+                src = trends.DATA["sources"]["conditions"]
+                gr.Markdown(f"Source: [{src['name']}]({src['url']}). Published {src['published']}. {trends.DATA['licence']}")
+                with gr.Accordion("The same figures as a table", open=False):
+                    gr.Dataframe(trends.table(), wrap=True, interactive=False)
+                with gr.Accordion("How each label is decided", open=False):
+                    gr.Markdown("- **Above or below England:** England's figure is outside the range where the practice's true figure is likely to "
+                                "sit (the 99.8% confidence range, the same strict test the official website uses).\n"
+                                "- **Rising faster:** the practice's rise since 2021/22 is bigger than England's, and bigger than chance alone would give.\n"
+                                "- **Why start at 2021/22:** the practice's patient list grew by more than a fifth that year, so earlier years are not a fair comparison.\n"
+                                "- **Missing years:** depression has no 2023/24 figure, and obesity has been counted in a new way since 2023/24.")
+                gr.Markdown("### Winter flu")
+                trend_flu = gr.HTML()
+                gr.Markdown("### Antibiotics and deprivation")
+                gr.HTML(trends.other_cards())
 
             # ---------------------------------------------------------- GOVERNANCE
             with gr.Tab("About and governance", id="gov"):
@@ -316,6 +333,7 @@ def build() -> gr.Blocks:
         b_res.click(lambda typed, chosen: show_results(typed or chosen), [ref_res, who], res_outs)
         ref_res.submit(show_results, ref_res, res_outs)
         demo.load(show_results, who, res_outs)
+        demo.load(trends.flu, None, trend_flu)
         outs = [season, head, cards, pend, outb, l_phone, l_home, l_no, audit]
         b_week.click(week, [season, target], outs)
         b_ok.click(approve, [season, target], outs)

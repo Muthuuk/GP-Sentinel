@@ -19,5 +19,9 @@ REQUIREMENTS = [
     ("R13", "No colours for children or pregnant patients, whose ranges differ", "H11", "test_ranges_adults_only"),
     ("R14", "3D body, graphs and table all show the same newest readings", "H11", "test_pictures_match_table"),
     ("R15", "3D pictures and tour videos load from this app only, so they work on NHS networks", "H12", "test_assets_are_local"),
+    ("R16", "Stored open-data figures agree with their own published counts", "H10", "test_open_data_adds_up"),
+    ("R17", "Fixed rules decide above, below and rising faster, with the right edges", "H10", "test_trend_rules"),
+    ("R18", "Every open-data figure shows its date and source", "H10", "test_trends_show_date_and_source"),
+    ("R19", "Newest flu weeks are used when valid; otherwise the stored copy, marked as such", "H10", "test_flu_live_or_stored"),
     ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
 ]
