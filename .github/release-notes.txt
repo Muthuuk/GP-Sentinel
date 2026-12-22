@@ -1,8 +1,8 @@
-# Two-way check-ins for patients and GPs
-GP-Sentinel v0.4.0 lets both sides take part, on invented patients only.
-- Patient screen: answer a check-in with one of three big buttons or in your own words, and get an instant reply.
-- Surgery screen: a most-urgent-first list, the patient's own words, a message box and a recorded outcome for every case.
-- Fixed safety rules, no AI in this version: possible emergencies get 999 or 111 advice at once and alert the duty GP; unknown words go to a person, never to "fine"; no reply means a phone call; only staff can close a case.
-- Health trends: ask about one condition as a patient or as a GP.
-- The wording rules are not yet signed off by a named clinician, and the screen says so.
-Research demonstrator. Not a medical device. No message is ever sent.
+# Patient sovereignty, trust score and live attacks
+GP-Sentinel v0.5.0 puts the author's trust model and patient sovereignty into every part of the app.
+- My data, my choice: the patient signs who may use their information; choices are enforced, can be changed at any time, and each time the surgery opens a record is shown.
+- Demonstration blockchain: digital signatures, linked entries and three copies; no names or health details on it; a delete-my-key option. The copies live inside one program, so it shows the method and is not a real network.
+- Emergencies are never blocked by a privacy choice, and no messages means a phone call, never no care.
+- Trust and security: the app is scored by V-EGRCSPbyD (Validation, Ethics, Governance, Risk, Compliance, Security, Privacy) with the safeguards and weights of Trust-Sentinel, as if real patients used it, and lists its own essential gaps.
+- Try to attack it: six attacks run live and as release tests.
+Research demonstrator on invented patients. Not ready for real patients. Not a medical device. No message is ever sent.

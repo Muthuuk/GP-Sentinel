@@ -1,0 +1,336 @@
+{
+ "source": "Trust-Sentinel (Ramachandran, 2026), https://doi.org/10.5281/zenodo.24804831, js/knowledge.js",
+ "dimensions": {
+  "V": "Validation",
+  "E": "Ethics",
+  "G": "Governance",
+  "R": "Risk",
+  "C": "Compliance",
+  "S": "Security",
+  "P": "Privacy"
+ },
+ "controls": [
+  {
+   "id": "valInternal",
+   "text": "Tested on held-out data, with results published",
+   "dim": "V",
+   "w": 2,
+   "phase": "VER"
+  },
+  {
+   "id": "valExternal",
+   "text": "Tested on data from another hospital or population (external validation)",
+   "dim": "V",
+   "w": 3,
+   "phase": "VAL"
+  },
+  {
+   "id": "valClinical",
+   "text": "Evaluated by clinicians in a pilot or silent-mode study",
+   "dim": "V",
+   "w": 3,
+   "phase": "VAL"
+  },
+  {
+   "id": "monitor",
+   "text": "Performance and data drift monitored after go-live",
+   "dim": "V",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "bias",
+   "text": "Checked for unfair performance across age, sex and ethnic groups",
+   "dim": "E",
+   "w": 3,
+   "phase": "VER"
+  },
+  {
+   "id": "explain",
+   "text": "Explains each result in plain language (reasons, not just a score)",
+   "dim": "E",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "humanSignoff",
+   "text": "A named clinician makes and signs the final decision",
+   "dim": "E",
+   "w": 3,
+   "phase": "DES"
+  },
+  {
+   "id": "patientVoice",
+   "text": "Patients or the public involved in design and testing",
+   "dim": "E",
+   "w": 1,
+   "phase": "REQ"
+  },
+  {
+   "id": "eqia",
+   "text": "Equality impact assessment (who could be left out or harmed)",
+   "dim": "E",
+   "w": 2,
+   "phase": "REQ"
+  },
+  {
+   "id": "access",
+   "text": "Accessible: plain language, larger text, screen readers, other languages",
+   "dim": "E",
+   "w": 1,
+   "phase": "DES"
+  },
+  {
+   "id": "optOut",
+   "text": "Patients can opt out or ask for care without the AI",
+   "dim": "E",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "coi",
+   "text": "Conflicts of interest and funding declared",
+   "dim": "E",
+   "w": 1,
+   "phase": "REQ"
+  },
+  {
+   "id": "green",
+   "text": "Environmental cost (energy, hardware) considered",
+   "dim": "E",
+   "w": 1,
+   "phase": "DES"
+  },
+  {
+   "id": "owner",
+   "text": "Named clinical safety officer and accountable owner",
+   "dim": "G",
+   "w": 3,
+   "phase": "REQ"
+  },
+  {
+   "id": "modelCard",
+   "text": "Model card or documentation of purpose, data and limits",
+   "dim": "G",
+   "w": 2,
+   "phase": "BLD"
+  },
+  {
+   "id": "versioning",
+   "text": "Version control with release records (e.g. Git + DOI)",
+   "dim": "G",
+   "w": 1,
+   "phase": "BLD"
+  },
+  {
+   "id": "training",
+   "text": "Users trained, including on the tool's limits",
+   "dim": "G",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "feedback",
+   "text": "Route for users to report problems and give feedback",
+   "dim": "G",
+   "w": 1,
+   "phase": "OPS"
+  },
+  {
+   "id": "safetyCase",
+   "text": "Clinical safety case and hazard log (e.g. DCB0129 / DCB0160)",
+   "dim": "R",
+   "w": 3,
+   "phase": "REQ"
+  },
+  {
+   "id": "hardRules",
+   "text": "Hard safety rules that always override the AI",
+   "dim": "R",
+   "w": 3,
+   "phase": "DES"
+  },
+  {
+   "id": "uncertainty",
+   "text": "Flags uncertainty or out-of-range input instead of guessing",
+   "dim": "R",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "fallback",
+   "text": "Safe fallback when the tool is down (manual process)",
+   "dim": "R",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "dpia",
+   "text": "Data protection impact assessment (DPIA) completed",
+   "dim": "C",
+   "w": 3,
+   "phase": "REQ"
+  },
+  {
+   "id": "regClass",
+   "text": "Medical-device status decided and documented",
+   "dim": "C",
+   "w": 3,
+   "phase": "REQ"
+  },
+  {
+   "id": "consent",
+   "text": "Clear notice to users; consent where needed",
+   "dim": "C",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "supplier",
+   "text": "Supplier and component assurance (software bill of materials)",
+   "dim": "C",
+   "w": 1,
+   "phase": "BLD"
+  },
+  {
+   "id": "auth",
+   "text": "User log-in with multi-factor authentication",
+   "dim": "S",
+   "w": 3,
+   "phase": "BLD"
+  },
+  {
+   "id": "roles",
+   "text": "Role-based access (people see only what they need)",
+   "dim": "S",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "https",
+   "text": "Encryption in transit (HTTPS)",
+   "dim": "S",
+   "w": 3,
+   "phase": "BLD"
+  },
+  {
+   "id": "patching",
+   "text": "Security updates applied within 14 days",
+   "dim": "S",
+   "w": 3,
+   "phase": "OPS"
+  },
+  {
+   "id": "inputCheck",
+   "text": "Input checking and output filtering",
+   "dim": "S",
+   "w": 2,
+   "phase": "BLD"
+  },
+  {
+   "id": "rateLimit",
+   "text": "Rate limiting and abuse protection",
+   "dim": "S",
+   "w": 1,
+   "phase": "BLD"
+  },
+  {
+   "id": "pentest",
+   "text": "Independent penetration test",
+   "dim": "S",
+   "w": 2,
+   "phase": "VER"
+  },
+  {
+   "id": "auditLog",
+   "text": "Tamper-evident audit log of use and decisions",
+   "dim": "S",
+   "w": 2,
+   "phase": "BLD"
+  },
+  {
+   "id": "incidentPlan",
+   "text": "Incident response plan, rehearsed",
+   "dim": "S",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "backups",
+   "text": "Tested backups kept offline",
+   "dim": "S",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "lifecycle",
+   "text": "Planned update and retirement dates for software, models and devices",
+   "dim": "R",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "minimise",
+   "text": "Collects the minimum data needed (or none)",
+   "dim": "P",
+   "w": 3,
+   "phase": "REQ"
+  },
+  {
+   "id": "encryptRest",
+   "text": "Encryption of stored data",
+   "dim": "P",
+   "w": 2,
+   "phase": "BLD"
+  },
+  {
+   "id": "retention",
+   "text": "Retention limits and deletion",
+   "dim": "P",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "pseudo",
+   "text": "Pseudonymised or synthetic data for development and testing",
+   "dim": "P",
+   "w": 2,
+   "phase": "BLD"
+  },
+  {
+   "id": "privacyNotice",
+   "text": "Plain-language privacy notice (what data, why, how long, who sees it)",
+   "dim": "P",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "rights",
+   "text": "Process for people's data rights (access, correction, erasure, objection)",
+   "dim": "P",
+   "w": 2,
+   "phase": "OPS"
+  },
+  {
+   "id": "sharing",
+   "text": "Data sharing agreements with every organisation that receives data",
+   "dim": "P",
+   "w": 2,
+   "phase": "REQ"
+  },
+  {
+   "id": "transfers",
+   "text": "Safeguards for any data sent abroad (e.g. adequacy or contract clauses)",
+   "dim": "P",
+   "w": 2,
+   "phase": "DES"
+  },
+  {
+   "id": "deidTest",
+   "text": "Re-identification risk tested (e.g. k-anonymity) before data is shared",
+   "dim": "P",
+   "w": 2,
+   "phase": "VER"
+  }
+ ]
+}

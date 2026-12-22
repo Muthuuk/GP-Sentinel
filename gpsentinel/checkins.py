@@ -23,6 +23,7 @@ from typing import Dict, List
 import pandas as pd
 
 from .audit import AuditLog
+from . import sovereignty as sov
 from .registers import TIER_RHYTHM, vulnerable_tier, why_vulnerable
 
 RULES_CHECKED_BY = None        # name of the clinician who has signed off the wording rules
@@ -132,11 +133,13 @@ TO_SEND, WAITING, NO_REPLY, NO_CONTACT, OPEN_RED, OPEN_AMBER, FINE_OK, CLOSED = 
 TODO = [OPEN_RED, OPEN_AMBER, NO_REPLY, NO_CONTACT]
 BADGE = {OPEN_RED: ("#E5484D", "■ RED: act now"), OPEN_AMBER: ("#F5A524", "▲ AMBER: phone today"), NO_REPLY: ("#9FB3C8", "○ No reply: phone"),
          NO_CONTACT: ("#9FB3C8", "○ No mobile or email: phone")}
+MAX_ANSWERS = 30        # per patient and visit; an emergency is always let through
 NOT_REACHED = "Could not reach the patient: keep open"
 OUTCOMES = ["Spoke to the patient: safe and well", "Spoke to the patient: appointment booked", "Home visit arranged",
             "999 ambulance called", "Medicines question: sent to VirtualMDT-Rx", "Passed to social care or a charity", NOT_REACHED]
 
 # What the other invented patients say when the demo plays their replies.
+NEEDS_CONSENT = {OUTCOMES[4]: "prescribing", OUTCOMES[5]: "social"}
 DEMO_REPLIES = [(FINE, ""), (FINE, "All good thank you"), (FINE, "No problems, thanks"), (FINE, "Not too bad thanks"), (FINE, "no chest pain, feeling fine"),
                 (HELP, "I have nearly run out of my tablets"), (CALL, ""), (HELP, "The heating is broken and I am cold"),
                 (FINE, "Fine but a bit dizzy when I stand up"), (HELP, "I feel lonely since my sister moved"), (FINE, "fell in the kitchen and cant get up")]
@@ -150,6 +153,7 @@ class CheckIns:
     seed: int = 11
     rec: Dict[str, dict] = field(default_factory=dict)
     audit: AuditLog = field(default_factory=AuditLog)
+    rights: sov.ConsentChain = field(default_factory=sov.ConsentChain)
 
     def __post_init__(self):
         self.rng = random.Random(self.seed)
@@ -174,6 +178,8 @@ class CheckIns:
                 continue
             if self.by_ref[ref]["contact"] == "none":
                 r["status"], r["why"] = NO_CONTACT, ["no mobile or email on record"]
+            elif not self.rights.allowed(ref, "checkins"):       # opting out of messages never means opting out of care
+                r["status"], r["why"] = NO_CONTACT, ["chose phone calls instead of messages"]
             else:
                 r["status"] = WAITING
                 r["thread"].append(("surgery", self.message(ref)))
@@ -186,6 +192,9 @@ class CheckIns:
     def reply(self, ref: str, choice: str | None, text: str = "") -> dict:
         r, text = self.rec[ref], (text or "").strip()[:500]
         t = triage(choice, text)
+        if t["level"] < RED and sum(who == "patient" for who, _ in r["thread"]) >= MAX_ANSWERS:
+            r["limited"] = True
+            return t | dict(limited=True)
         said = " ".join(x for x in (choice, f"“{text}”" if text else "") if x) or "(empty)"
         r["thread"].append(("patient", said))
         was = {OPEN_RED: RED, OPEN_AMBER: AMBER}.get(r["status"], GREEN)
@@ -205,6 +214,8 @@ class CheckIns:
         self.audit.add(self.today, "patient (demo)", f"reply sorted {['green', 'amber', 'red'][t['level']]}", "; ".join(t["why"]), ref)
         if t["level"] == RED:
             self.audit.add(self.today, "system", "duty GP alerted", "red reply", ref)
+            if not self.rights.record_use(ref, sov.EMERGENCY, "emergency"):      # the reply above has already gone out
+                self.audit.add(self.today, "system", "consent chain not updated", "emergency use kept in this log instead", ref)
         return t
 
     # -------------------------------------------------------------- surgery: act
@@ -214,13 +225,34 @@ class CheckIns:
             return False
         self.rec[ref]["thread"].append(("surgery", text))
         self.audit.add(self.today, by, "wrote to the patient", "demo: nothing really sent", ref)
+        self.opened(ref)
+        return True
+
+    def opened(self, ref: str) -> None:
+        """The patient can see every time the surgery opens their record."""
+        self.rights.record_use(ref, sov.LOOKED)
+
+    def needs_permission(self, ref: str, outcome: str | None) -> str | None:
+        """The purpose the patient has not allowed yet, or None. Sharing outside the surgery waits for their yes."""
+        purpose = NEEDS_CONSENT.get(outcome or "")
+        return purpose if purpose and not self.rights.allowed(ref, purpose) else None
+
+    def forget(self, ref: str) -> bool:
+        """Delete this patient's messages and key. Refused while a reply still needs a person: safety first."""
+        if self.rec[ref]["status"] in (OPEN_RED, OPEN_AMBER):
+            return False
+        self.rec[ref].update(status=NO_CONTACT, why=["asked for their check-in data to be deleted: phone instead"], thread=[], crisis=False)
+        self.rights.forget(ref)
+        self.audit.add(self.today, "patient (demo)", "asked to be forgotten", "messages and key deleted", ref)
         return True
 
     def close(self, ref: str, outcome: str, by: str = "GP") -> bool:
         """Close a case with a recorded outcome. Returns False when it must stay open."""
         r = self.rec[ref]
-        if outcome not in OUTCOMES or r["status"] not in TODO:
+        if outcome not in OUTCOMES or r["status"] not in TODO or self.needs_permission(ref, outcome):
             return False
+        if outcome in NEEDS_CONSENT:
+            self.rights.record_use(ref, sov.USED, NEEDS_CONSENT[outcome])
         self.audit.add(self.today, by, "recorded an outcome", outcome, ref)
         if outcome == NOT_REACHED:
             if NOT_REACHED not in r["why"]:
@@ -268,7 +300,7 @@ class CheckIns:
 # ------------------------------------------------------------------ drawing
 CSS = """
 <style>
-.ck,.ck div,.ck p,.ck span,.ck b,.ck li{color:#1d2733 !important}
+.ck,.ck div,.ck p,.ck span,.ck b,.ck li,.ck small{color:#1d2733 !important}
 .ck-phone{max-width:430px;margin:0 auto;background:#EAF0F6;border:10px solid #1d2733;border-radius:34px;padding:14px 12px;min-height:250px}
 .ck-top{text-align:center;font-weight:700;font-size:15px;padding-bottom:8px}
 .ck-b{border-radius:16px;padding:10px 14px;margin:8px 0;font-size:16px;line-height:1.45;max-width:88%;overflow-wrap:anywhere;background:#fff}

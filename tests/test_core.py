@@ -10,7 +10,7 @@ from gpsentinel.flu_rules import cohort_for, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, INVITED, PHONE, REMINDED1, REMINDED2, FluSeason
 from gpsentinel.registers import vulnerable_tier
 from gpsentinel.synthetic import practice
-from gpsentinel import checkins, results, trends, view3d
+from gpsentinel import attacks, checkins, results, sovereignty as sov, trends, trust, view3d
 from gpsentinel.results import ACT, OK, WATCH
 
 
@@ -319,3 +319,108 @@ def test_trend_explorer():
         assert "Questions you could ask" in trends.explore(c["key"], trends.READERS[0])
         assert f"{c['practice_count'][-1]:,} patients" in trends.explore(c["key"], trends.READERS[1])
     assert "201 larger" in trends.explore("bp", trends.READERS[1])
+
+
+# ------------------------------------------------------------------ patient sovereignty, security and trust
+def clinic():
+    c = checkins.CheckIns(practice())
+    return c, next(r for r in c.rec if c.by_ref[r]["contact"] == "mobile")
+
+
+def test_choice_is_enforced():
+    c, ref = clinic()
+    c.rights.choose(ref, "checkins", False)
+    c.send()
+    assert not c.rec[ref]["thread"] and ref in c.todo()                 # no message, but a phone call: never left out
+    c.reply(ref, checkins.HELP, "run out of tablets")
+    rx = checkins.OUTCOMES[4]
+    assert c.needs_permission(ref, rx) == "prescribing" and not c.close(ref, rx) and c.rec[ref]["status"] == checkins.OPEN_AMBER
+    c.rights.choose(ref, "prescribing", True)
+    assert c.close(ref, rx) and c.rights.history(ref)[-1]["action"] == sov.USED
+    c.rights.choose(ref, "prescribing", False)
+    assert not c.rights.allowed(ref, "prescribing")                     # a change of mind works straight away
+
+
+def test_flood_never_blocks_an_emergency():
+    c, ref = clinic()
+    c.rights.choose(ref, "checkins", False)
+    for i in range(100):
+        c.reply(ref, FINE, "hello")
+    assert sum(w == "patient" for w, _ in c.rec[ref]["thread"]) == checkins.MAX_ANSWERS
+    c.reply(ref, FINE, "chest pain")
+    assert c.rec[ref]["status"] == checkins.OPEN_RED and c.rec[ref]["thread"][-1][1] == checkins.AUTO["red"]
+    assert c.rights.history(ref)[-1]["action"] == sov.EMERGENCY
+
+
+def test_consent_chain_detects_tampering():
+    c, ref = clinic()
+    r = c.rights
+    assert r.choose(ref, "research", True) and r.choose(ref, "social", True) and all(r.check().values())
+    for node in sov.NODES:                                              # whichever party cheats, the other two win
+        assert r.tamper(node) and [n for n, ok in r.check().items() if not ok] == [node]
+        assert r.allowed(ref, "social") and r.repair() == [node] and all(r.check().values())
+    r.copies["Surgery"].pop()                                           # deleting an entry is noticed as well
+    assert not r.check()["Surgery"] and r.repair() == ["Surgery"]
+    thief, _ = sov.new_key()
+    assert not r.choose(ref, "research", False, key=thief) and r.allowed(ref, "research")
+    r.tamper("Surgery"), r.tamper("Patient")                            # two bad copies: stop, never guess
+    with pytest.raises(RuntimeError):
+        r.check()
+    assert "stop and investigate" in sov.picture(r, ref)
+
+
+def test_emergency_works_even_when_the_chain_is_broken():
+    c, ref = clinic()
+    c.rights.choose(ref, "research", True)
+    c.rights.tamper("Surgery"), c.rights.tamper("Patient")
+    assert not c.rights.allowed(ref, "research") and not c.rights.choose(ref, "social", True)      # no trust, no sharing
+    c.reply(ref, FINE, "chest pain")
+    assert any(e["action"] == "consent chain not updated" for e in c.audit.entries)
+    assert c.rec[ref]["status"] == checkins.OPEN_RED and c.rec[ref]["thread"][-1][1] == checkins.AUTO["red"]
+
+
+def test_surgery_cannot_sign_for_the_patient():
+    c, ref = clinic()
+    r = c.rights
+    assert not r._add(r.identity(ref), sov.GRANT, "social", r._surgery_key) and not r.history(ref)
+
+
+def test_chain_holds_nothing_personal():
+    c, ref = clinic()
+    c.reply(ref, None, "chest pain")
+    c.opened(ref)
+    text = str(c.rights.copies).lower()
+    p = c.by_ref[ref]
+    assert c.rights.history(ref) and not any(w in text for w in (ref.lower(), p["name"].lower(), "chest", str(p["dob"])))
+    assert set(c.rights.history(ref)[0]) == {"n", "when", "who", "action", "purpose", "prev", "signature", "hash"}
+
+
+def test_forget_me():
+    c, ref = clinic()
+    c.reply(ref, None, "chest pain")
+    assert not c.forget(ref) and c.rec[ref]["thread"]                   # a person must look first
+    c.close(ref, checkins.OUTCOMES[0])
+    n = len(c.rights.copies["Patient"])
+    assert c.forget(ref) and not c.rec[ref]["thread"] and ref in c.todo()
+    assert c.rights.history(ref) == [] and len(c.rights.copies["Patient"]) == n and all(c.rights.check().values())
+    assert not c.rights.choose(ref, "research", True) and not c.rights.allowed(ref, "checkins")
+    c.reply(ref, None, "I cannot breathe")                              # still helped in an emergency
+    assert c.rec[ref]["status"] == checkins.OPEN_RED
+
+
+@pytest.mark.parametrize("a", attacks.ATTACKS, ids=lambda a: a.name)
+def test_attacks_are_stopped(a):
+    ok, story = attacks.run(a.name, practice())
+    assert ok, story
+
+
+def test_trust_score_is_honest():
+    assert set(trust.ASSESSMENT) == {c["id"] for c in trust.MODEL["controls"]}
+    for cid, (status, why) in trust.ASSESSMENT.items():
+        assert status in (trust.MET, trust.GAP) and why
+        if why.startswith("test_"):
+            assert status == trust.MET and why in globals(), why
+    total, dims = trust.scores()
+    assert 0 < total < 100 and [d["key"] for d in dims] == list("VEGRCSP")
+    assert trust.band(75)[1].endswith("High") and trust.band(74)[1].endswith("Developing") and trust.band(49)[1].endswith("Low")
+    assert "Not ready for real patients" in trust.score_card() and trust.essential_gaps()

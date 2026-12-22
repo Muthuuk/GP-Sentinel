@@ -12,7 +12,7 @@ import os
 import gradio as gr
 import pandas as pd
 
-from gpsentinel import __version__, card3d, checkins, results, trends, view3d
+from gpsentinel import __version__, attacks, card3d, checkins, results, sovereignty, trends, trust, view3d
 from gpsentinel.consent import close_gate, open_gate
 from gpsentinel.flu_rules import SEASON, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, PHONE, FluSeason
@@ -51,6 +51,9 @@ HAZARDS = pd.DataFrame([
     ("H9", "Wrong season rules", "Dated season table with sign-off warning"),
     ("H10", "Open-data figures misread", "Date and source on every figure; fixed rules for \"above\" and \"rising faster\"; age warning; weekly figures say when they are old"),
     ("H13", "Someone really unwell uses the demo and expects help", "Warning beside the answer box: nobody reads this, call 999 or 111"),
+    ("H14", "Information is shared or used against the patient's wishes", "Signed choices on a tamper-evident chain; sharing is blocked until the patient says yes"),
+    ("H15", "A privacy choice blocks emergency help", "Emergencies are never blocked; no messages means a phone call, never no care"),
+    ("H16", "An attacker misuses the app", "Six attacks run as tests; input checks, flood limit, signatures and three copies"),
     ("H11", "A health result is misread", "Fixed ranges shown with their source; adults only; words and shapes as well as colour; sign-off warning"),
     ("H12", "Pictures or videos blocked on an NHS network", "3D library and videos stored in the app; the same results given as a table"),
 ], columns=["#", "Hazard", "Control in this version"])
@@ -85,6 +88,8 @@ CSS = """
 .t-rx{background:linear-gradient(160deg,#B03A2E,#7d261d) !important}
 .t-trd{background:linear-gradient(160deg,#6B4FA0,#47336e) !important}
 .t-res{background:linear-gradient(160deg,#0E7C86,#0a5159) !important}
+.t-rgt{background:linear-gradient(160deg,#A8457A,#752b53) !important}
+.t-trs{background:linear-gradient(160deg,#3F6F5F,#274a3e) !important}
 .t-gov{background:linear-gradient(160deg,#4A5568,#2d3442) !important}
 .gs-big button{font-size:1.05rem !important;min-height:52px}
 @media (prefers-reduced-motion:reduce){.gs-tile{transition:none;transform:none}}
@@ -199,7 +204,9 @@ def ck_answer(choice):
             gr.Warning("Write a few words first, or press one of the three buttons.")
             return (*ck_view(c, who), "")
         t = c.reply(who, choice, text)
-        if t["level"] == checkins.RED:        # on a small screen the reply sits above the button, so show it on top as well
+        if t.get("limited"):
+            gr.Warning("You have sent many messages, so this one was not added. Please phone the surgery. In an emergency call 999.")
+        elif t["level"] == checkins.RED:        # on a small screen the reply sits above the button, so show it on top as well
             gr.Warning(checkins.AUTO["crisis" if t["crisis"] else "red"], duration=None, title="Read this now")
         else:
             gr.Info("The reply is on the patient's phone.")
@@ -239,11 +246,55 @@ def ck_record(c, who, picked, outcome):
     if not picked or not outcome:
         gr.Warning("Open a patient and choose what happened first.")
         return (*ck_view(c, who, picked), outcome)
+    if c.needs_permission(picked, outcome):
+        gr.Warning("The patient has not agreed to this sharing. Ask them first: they can allow it on My data, my choice.")
+        return (*ck_view(c, who, picked), outcome)
     if c.close(picked, outcome):
         gr.Info("Recorded. The next most urgent patient is open.")
         return (*ck_view(c, who), None)
     gr.Warning("Recorded, but this patient stays on the list until someone reaches them.")
     return (*ck_view(c, who, picked), None)
+
+
+def ck_open(c, picked):
+    """Opening a record is written on the chain, so the patient can see it."""
+    if c and picked in c.rec:
+        c.opened(picked)
+    return c, checkins.case(c, picked)
+
+
+# ------------------------------------------------------------------ my data, my choice
+def rg_view(c, who):
+    c = c or checkins.CheckIns(PATIENTS)
+    on = [k for k in sovereignty.PURPOSES if c.rights.allowed(who, k)]
+    return c, gr.update(value=on, interactive=who not in c.rights.forgotten), sovereignty.picture(c.rights, who)
+
+
+def rg_sign(c, who, chosen):
+    c = c or checkins.CheckIns(PATIENTS)
+    if who in c.rights.forgotten:
+        gr.Warning("This patient's key was deleted, so there is nothing left to sign with.")
+    else:
+        for k in sovereignty.PURPOSES:
+            c.rights.choose(who, k, k in (chosen or []))
+        gr.Info("Your choices are signed and saved.")
+    return rg_view(c, who)
+
+
+def rg_delete(c, who):
+    c = c or checkins.CheckIns(PATIENTS)
+    if c.forget(who):
+        gr.Info("Your messages and key are deleted. The surgery will phone you instead.")
+    else:
+        gr.Warning("The surgery is still dealing with your last message. For your safety, you can delete after a person has looked at it.")
+    return rg_view(c, who)
+
+
+def run_attack(name):
+    ok, story = attacks.run(name, PATIENTS)
+    what = next(a.story for a in attacks.ATTACKS if a.name == name)
+    return checkins.CSS + (f'<div class="ck"><div class="ck-case" style="--v:{"#30A46C" if ok else "#E5484D"}"><b style="font-size:19px">{"🛡️ Attack stopped" if ok else "⚠️ Attack got through"}</b>'
+                           f"<p style='margin:4px 0'>{what}</p><p style='margin:4px 0'>{story}</p></div></div>")
 
 
 # ------------------------------------------------------------------ the app
@@ -270,16 +321,17 @@ def build() -> gr.Blocks:
                 gr.Markdown("### Choose what you want to do")
                 tiles = [("res", "🫀  Health results in 3D", "t-res"), ("flu", "💉  Flu vaccine tracker", "t-flu"), ("reg", "👥  Practice registers", "t-reg"),
                          ("chk", "💬  Check-ins: patient and surgery", "t-chk"), ("rx", "💊  Prescription with Virtual MDT", "t-rx"),
-                         ("trd", "📈  Local and national health trends", "t-trd"), ("gov", "🛡️  About and governance", "t-gov")]
+                         ("trd", "📈  Local and national health trends", "t-trd"), ("rgt", "🔐  My data, my choice", "t-rgt"),
+                         ("trs", "🏅  Trust and security", "t-trs"), ("gov", "🛡️  About and governance", "t-gov")]
                 buttons = {}
-                for row in (tiles[:4], tiles[4:]):
+                for row in (tiles[:3], tiles[3:6], tiles[6:]):
                     with gr.Row(elem_classes=["gs-tiles"]):
                         for key, label, cls in row:
                             buttons[key] = gr.Button(label, elem_classes=["gs-tile", cls])
                 gr.Markdown("GP-Sentinel keeps two lists up to date that surgeries easily lose track of: who still needs a flu "
                             "vaccine, and how the most vulnerable patients are coping at home. It drafts plain-English messages "
                             "for a staff member to approve, and hands prescribing questions to VirtualMDT-Rx. "
-                            "Fixed safety rules come first, the AI second, and a person always signs off.")
+                            "Fixed safety rules do the sorting, with no AI in this version, and staff make every decision. Patients choose who may use their information.")
 
             # ---------------------------------------------------------- HEALTH RESULTS
             with gr.Tab("Health results", id="res"):
@@ -354,7 +406,7 @@ def build() -> gr.Blocks:
                         gr.Dataframe(fr, interactive=False)
 
             # ---------------------------------------------------------- LATER MODULES
-            with gr.Tab("Check-ins", id="chk"):
+            with gr.Tab("Check-ins", id="chk") as chk_tab:
                 gr.Markdown("### Check-ins: the patient answers, the surgery acts\nTry both sides. Send the messages as the surgery, answer as the "
                             "patient, then deal with the answer as the GP. Fixed safety rules sort every answer straight away.")
                 gr.HTML("<div class='gs-warn'>⚠️ This is a demo and nobody reads these messages. If you are really unwell, call 999 in an "
@@ -431,6 +483,49 @@ def build() -> gr.Blocks:
                 gr.Markdown("### Antibiotics and deprivation")
                 gr.HTML(trends.other_cards())
 
+            # ---------------------------------------------------------- PATIENT SOVEREIGNTY
+            with gr.Tab("My data, my choice", id="rgt") as rights_tab:
+                gr.Markdown("### 🔐 My data, my choice\nYou are playing an invented patient. You decide who may use your information, you can change your mind "
+                            "at any time, and you can see each time the surgery opens your record.")
+                rg_who = gr.Dropdown(CK_PEOPLE, value=CK_PEOPLE[0][1], label="You are playing this invented patient")
+                with gr.Row(equal_height=False):
+                    with gr.Column(min_width=330):
+                        rg_pick = gr.CheckboxGroup([(v[0], k) for k, v in sovereignty.PURPOSES.items()], label="I allow the surgery to")
+                        rg_save = gr.Button("✍️  Sign and save my choices", variant="primary")
+                        gr.Markdown("**Always on:** in a possible emergency you are told to call 999 or 111 and the duty GP is alerted, whatever you chose. "
+                                    "That use is written on the chain so you can see it.")
+                        rg_forget = gr.Button("🗑️  Delete my messages and my key")
+                    with gr.Column(min_width=330):
+                        gr.Markdown("### ⛓️ My entries on the blockchain")
+                        rg_chain = gr.HTML()
+                with gr.Accordion("How the blockchain protects you", open=False):
+                    gr.Markdown("- **Only you can sign for you.** Your digital key works like a signature nobody else can copy.\n"
+                                "- **Three parties each keep a copy:** you, the surgery and an independent guardian. Two of the three must agree, so nobody can change the record alone.\n"
+                                "- **Nothing personal is on it.** No name, message or illness, only a random identity and a purpose.\n"
+                                "- **You can be forgotten.** Deleting your key breaks the link between you and your entries.\n\n"
+                                "**Honest limits:** the three copies live inside this one demo, so it shows the method and is not a real network. In the NHS, care itself usually rests on "
+                                "other legal grounds than consent, so a real service needs legal and data protection advice on which choices can be offered.")
+                with gr.Accordion("Privacy notice", open=False):
+                    gr.Markdown("**What is collected:** nothing about real people. Please do not type any.\n\n**What you type:** kept only in this visit's memory and gone when "
+                                "the visit ends.\n\n**Who sees it:** nobody.\n\n**What is counted:** anonymous visits and button presses, with no cookies.\n\n"
+                                "**Who is responsible:** Prof Muthu Ramachandran, as his own research work.")
+
+            # ---------------------------------------------------------- TRUST
+            with gr.Tab("Trust and security", id="trs"):
+                gr.Markdown("### 🏅 Can you trust this app?\nGP-Sentinel is judged by the trust model V-EGRCSPbyD: Validation, Ethics, Governance, Risk, Compliance, Security and Privacy "
+                            "by Design. The safeguards, weights and scoring are those of Trust-Sentinel. A safeguard counts only when there is evidence you can check, "
+                            "and the app is judged as if real patients used it.")
+                gr.HTML(trust.score_card())
+                gr.Markdown("### 🛡️ Try to attack it\nPick an attack. It really runs, on a throw-away copy, and you see what happened.")
+                at_pick = gr.Radio([a.name for a in attacks.ATTACKS], value=attacks.ATTACKS[0].name, label="Attack")
+                at_go = gr.Button("⚔️  Run this attack", variant="primary")
+                at_out = gr.HTML()
+                gr.Markdown("### The trust model in every part of the app")
+                gr.Dataframe(trust.EVERYWHERE, wrap=True, interactive=False)
+                with gr.Accordion("Every safeguard, with its evidence or what is missing", open=False):
+                    gr.Dataframe(trust.table(), wrap=True, interactive=False)
+                gr.Markdown("Trust model: Ramachandran, M. (2026). Trust-Sentinel. [https://doi.org/10.5281/zenodo.24804831](https://doi.org/10.5281/zenodo.24804831)")
+
             # ---------------------------------------------------------- GOVERNANCE
             with gr.Tab("About and governance", id="gov"):
                 gr.Markdown(f"### Safety by design\nGP-Sentinel v{__version__} · Cite as: Ramachandran, M. (2026). GP-Sentinel. "
@@ -457,7 +552,14 @@ def build() -> gr.Blocks:
         ck_text.submit(ck_answer(None), [ck_state, ck_who, ck_text], [*ck, ck_text])
         for b, step in ((ck_send, "send"), (ck_rest, "others"), (ck_end, "end")):
             b.click(ck_step(step), [ck_state, ck_who, ck_pick], ck)
-        ck_pick.input(lambda c, ref: checkins.case(c, ref), [ck_state, ck_pick], ck_case)
+        ck_pick.input(ck_open, [ck_state, ck_pick], [ck_state, ck_case])
+        rg = [ck_state, rg_pick, rg_chain]
+        rg_who.change(rg_view, [ck_state, rg_who], rg)
+        rights_tab.select(rg_view, [ck_state, rg_who], rg)           # show what the surgery did since the last look
+        rg_save.click(rg_sign, [ck_state, rg_who, rg_pick], rg)
+        rg_forget.click(rg_delete, [ck_state, rg_who], rg)
+        chk_tab.select(ck_start, [ck_state, ck_who], ck)             # and the other way round
+        at_go.click(run_attack, at_pick, at_out)
         ck_write.click(ck_write_to, [ck_state, ck_who, ck_pick, ck_note], [*ck, ck_note])
         ck_close.click(ck_record, [ck_state, ck_who, ck_pick, ck_out], [*ck, ck_out])
         tr_pick.change(trends.explore, [tr_pick, tr_for], tr_card)

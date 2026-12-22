@@ -29,5 +29,12 @@ REQUIREMENTS = [
     ("R23", "An open case closes only when staff record an outcome; not reached stays open", "H1", "test_checkin_only_staff_close"),
     ("R24", "Silence and missing contact details lead to a phone call; nothing is sent without approval", "H6", "test_checkin_silence_is_not_fine"),
     ("R25", "A patient's words cannot change the page", "H2", "test_checkin_text_is_escaped"),
+    ("R26", "The patient's choices are enforced across the app", "H14", "test_choice_is_enforced"),
+    ("R27", "An emergency is never blocked by a choice or a flood of messages", "H15", "test_flood_never_blocks_an_emergency"),
+    ("R28", "A changed or forged consent entry is detected and refused", "H14", "test_consent_chain_detects_tampering"),
+    ("R29", "The chain holds no personal or health details", "H14", "test_chain_holds_nothing_personal"),
+    ("R30", "A patient can be forgotten, but not while a reply needs a person", "H15", "test_forget_me"),
+    ("R31", "All six demonstration attacks are stopped", "H16", "test_attacks_are_stopped"),
+    ("R32", "The trust score follows the published model and every claim has evidence", "all", "test_trust_score_is_honest"),
     ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
 ]

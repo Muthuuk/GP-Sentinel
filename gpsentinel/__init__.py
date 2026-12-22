@@ -6,6 +6,8 @@ Modules in this version:
   M8  health results (3D body, trend graphs, practice-wide 3D towers) with fixed, visible rules
   M7  local and national health trends from published open data, with fixed rules for every label
   M3  two-way check-ins: the patient answers, fixed safety rules sort the answer, the surgery acts
+  M9  patient sovereignty: choices signed by the patient on a demonstration blockchain
+  M10 the app judged by the author's trust model V-EGRCSPbyD, with live attacks
 Later versions add the VirtualMDT-Rx handover (M4) and reports (M5).
 """
-__version__ = "0.4.0"
+__version__ = "0.5.0"
