@@ -1,8 +1,8 @@
-# Patient sovereignty, trust score and live attacks
-GP-Sentinel v0.5.0 puts the author's trust model and patient sovereignty into every part of the app.
-- My data, my choice: the patient signs who may use their information; choices are enforced, can be changed at any time, and each time the surgery opens a record is shown.
-- Demonstration blockchain: digital signatures, linked entries and three copies; no names or health details on it; a delete-my-key option. The copies live inside one program, so it shows the method and is not a real network.
-- Emergencies are never blocked by a privacy choice, and no messages means a phone call, never no care.
-- Trust and security: the app is scored by V-EGRCSPbyD (Validation, Ethics, Governance, Risk, Compliance, Security, Privacy) with the safeguards and weights of Trust-Sentinel, as if real patients used it, and lists its own essential gaps.
-- Try to attack it: six attacks run live and as release tests.
-Research demonstrator on invented patients. Not ready for real patients. Not a medical device. No message is ever sent.
+# Virtual MDT inside the app, and a new guided tour
+GP-Sentinel v0.6.0 brings the VirtualMDT-Rx team into the app, so there is no second website to wait for.
+- Prescription with Virtual MDT: a pharmacist, allergy, guidance and specialist team checks a medicine at once and shows a 3D room, a clear answer and every reason with its rule and source.
+- Try 16 example requests, or ask about an invented practice patient. A medicines question from a check-in goes to the top of the list, if the patient has allowed that sharing.
+- Safety: no draft when a rule says stop; blanks are never read as none; a named clinician decides, and an override needs a written reason.
+- The team are the fixed rules of VirtualMDT-Rx v1.2.0, not a trained AI, with their example cases run as release tests.
+- New guided tour video covering every part of the app. The check-in wording rules are the same as in v0.5.0.
+Research demonstrator on invented patients. Not ready for real patients. Not a medical device. No message is ever sent and nothing is prescribed.

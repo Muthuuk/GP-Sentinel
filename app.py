@@ -6,19 +6,21 @@ No message is ever sent: approved messages go to an on-screen demo outbox only.
 from __future__ import annotations
 
 import copy
+import html
 import inspect
 import os
 
 import gradio as gr
 import pandas as pd
 
-from gpsentinel import __version__, attacks, card3d, checkins, results, sovereignty, trends, trust, view3d
+from gpsentinel import __version__, attacks, card3d, checkins, prescribing, results, sovereignty, trends, trust, view3d
 from gpsentinel.consent import close_gate, open_gate
 from gpsentinel.flu_rules import SEASON, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, PHONE, FluSeason
 from gpsentinel.registers import flu_register, vulnerable_register, vulnerable_tier, why_vulnerable
 from gpsentinel.synthetic import practice
 from gpsentinel.trace import REQUIREMENTS
+from vmdt.audit import AuditLog as TeamLog
 
 VIRTUALMDT_URL = "https://virtualmdt-rx.onrender.com"
 DOI = "10.5281/zenodo.25505504"      # Zenodo DOI of the v0.1.0 release
@@ -54,6 +56,8 @@ HAZARDS = pd.DataFrame([
     ("H14", "Information is shared or used against the patient's wishes", "Signed choices on a tamper-evident chain; sharing is blocked until the patient says yes"),
     ("H15", "A privacy choice blocks emergency help", "Emergencies are never blocked; no messages means a phone call, never no care"),
     ("H16", "An attacker misuses the app", "Six attacks run as tests; input checks, flood limit, signatures and three copies"),
+    ("H17", "The virtual team's answer is taken as a decision", "No draft at all when a safety rule says stop; a named clinician decides, and an override needs a written reason"),
+    ("H18", "A missing fact is read as safe", "Other medicines and allergies must be answered first; anything not recorded is shown as a caution"),
     ("H11", "A health result is misread", "Fixed ranges shown with their source; adults only; words and shapes as well as colour; sign-off warning"),
     ("H12", "Pictures or videos blocked on an NHS network", "3D library and videos stored in the app; the same results given as a table"),
 ], columns=["#", "Hazard", "Control in this version"])
@@ -250,7 +254,8 @@ def ck_record(c, who, picked, outcome):
         gr.Warning("The patient has not agreed to this sharing. Ask them first: they can allow it on My data, my choice.")
         return (*ck_view(c, who, picked), outcome)
     if c.close(picked, outcome):
-        gr.Info("Recorded. The next most urgent patient is open.")
+        gr.Info("Recorded. This patient is now first in the list on Prescription with Virtual MDT." if outcome == checkins.OUTCOMES[4]
+                else "Recorded. The next most urgent patient is open.")
         return (*ck_view(c, who), None)
     gr.Warning("Recorded, but this patient stays on the list until someone reaches them.")
     return (*ck_view(c, who, picked), None)
@@ -288,6 +293,54 @@ def rg_delete(c, who):
     else:
         gr.Warning("The surgery is still dealing with your last message. For your safety, you can delete after a person has looked at it.")
     return rg_view(c, who)
+
+
+# ------------------------------------------------------------------ prescription with the virtual team
+def rx_people(c, now=None):
+    """Patients whose check-in raised a medicines question come first, then the five example patients."""
+    c = c or checkins.CheckIns(PATIENTS)
+    asked = [ref for ref, x in c.rec.items() if x["status"] == checkins.CLOSED and x["why"] == [checkins.OUTCOMES[4]]]
+    out = [(f"From check-ins: {BY_REF[x]['name']}, {BY_REF[x]['age']}", x) for x in asked]
+    out += [(label, x) for label, x in CK_PEOPLE if x not in asked]
+    keep = now if now in dict((v, k) for k, v in out) and not asked else out[0][1]
+    return c, gr.update(choices=out, value=keep)
+
+
+# result, answer, room, reasons, choices, tick box, changes, reason, receipt: all empty
+RX_BLANK = (None, "", prescribing.room(None), "", gr.update(choices=[], value=None), False, "", "", "")
+
+
+def rx_show(res):
+    """The team's answer, the 3D room, the reasons, and only the decisions that fit this answer."""
+    choices = prescribing.decisions(res)
+    return (res, prescribing.answer(res), prescribing.room(res), prescribing.reasons(res),
+            gr.update(choices=choices, value=None), False, "", "", "")
+
+
+def rx_example(name):
+    return rx_show(prescribing.ask_example(name))
+
+
+def rx_practice(c, ref, request, meds, allergy):
+    c = c or checkins.CheckIns(PATIENTS)
+    res, why = prescribing.ask_practice(c, BY_REF.get(ref), request, meds, allergy)
+    if res is None:         # clear the old answer, so it is never read as the answer for this patient
+        gr.Warning(why)
+        return (c, None, f"<div class='gs-warn'>The team was not asked. {why}</div>", *RX_BLANK[2:])
+    return (c, *rx_show(res))
+
+
+def rx_sign(res, log, decision, who, ack, changes, reason):
+    log = log or TeamLog()
+    if res is None:
+        gr.Warning("Ask the virtual team first.")
+        return log, ""
+    ok, msg, rec = prescribing.sign_off(res, decision, who, "clinician (demo)", log, reason=reason, changes=changes, acknowledged=ack)
+    if not ok:
+        gr.Warning(html.escape(msg))
+        return log, ""
+    return log, (f"<div class='gs-warn' style='border-left:8px solid #30A46C'>✅ {html.escape(msg)}<br><small>Demo only: nothing was prescribed or sent. "
+                 f"Record {rec['seq']} · fingerprint {rec['hash'][:12]} · patient and clinician stored as fingerprints, not names.</small></div>")
 
 
 def run_attack(name):
@@ -330,7 +383,7 @@ def build() -> gr.Blocks:
                             buttons[key] = gr.Button(label, elem_classes=["gs-tile", cls])
                 gr.Markdown("GP-Sentinel keeps two lists up to date that surgeries easily lose track of: who still needs a flu "
                             "vaccine, and how the most vulnerable patients are coping at home. It drafts plain-English messages "
-                            "for a staff member to approve, and hands prescribing questions to VirtualMDT-Rx. "
+                            "for a staff member to approve, and checks medicines questions with a virtual team. "
                             "Fixed safety rules do the sorting, with no AI in this version, and staff make every decision. Patients choose who may use their information.")
 
             # ---------------------------------------------------------- HEALTH RESULTS
@@ -446,12 +499,41 @@ def build() -> gr.Blocks:
                     gr.Dataframe(checkins.rules_table(), wrap=True, interactive=False)
                 with gr.Accordion("Check-in log (this visit only; patients shown as fingerprints)", open=False):
                     ck_log = gr.Dataframe(wrap=True, interactive=False)
-            with gr.Tab("Prescription with Virtual MDT", id="rx"):
-                gr.Markdown("### Prescription with Virtual MDT\nWhen a flu review or a check-in raises a medicines question, "
-                            "VirtualMDT-Rx convenes a virtual team of expert agents (pharmacist, allergy, guidance and specialists "
-                            "as needed) to check the draft prescription. The clinician always decides. In a later version, "
-                            "GP-Sentinel will prepare the invented case for you to copy across.")
-                gr.Button("💊  Open VirtualMDT-Rx in a new tab", link=VIRTUALMDT_URL, variant="primary")
+            with gr.Tab("Prescription with Virtual MDT", id="rx") as rx_tab:
+                gr.Markdown("### Prescription with Virtual MDT\nAsk a virtual team (pharmacist, allergy, guidance and the specialists each case needs) "
+                            "to check a medicine before it is prescribed. The answer comes straight away, inside this app. "
+                            "The team are fixed rules, not real people and not a trained AI. **They never prescribe: the clinician always decides.**")
+                gr.HTML("<div class='gs-warn'>⚠️ Invented patients only. These medicine rules are a short teaching set and have not been signed off "
+                        "by a named clinician. Do not use them for real prescribing: check the BNF.</div>")
+                rx_res, rx_log = gr.State(), gr.State()
+                rx_src = gr.Radio(["An example request", "A patient from this practice"], value="An example request", label="Start with")
+                with gr.Column() as rx_a:
+                    rx_ex = gr.Dropdown(prescribing.EXAMPLES, value=prescribing.START, label="Example request")
+                    rx_go = gr.Button("🩺  Ask the virtual team", variant="primary")
+                with gr.Column(visible=False) as rx_b:
+                    with gr.Row():
+                        rx_who = gr.Dropdown(CK_PEOPLE, value=CK_PEOPLE[0][1], label="Invented patient", min_width=300)
+                        rx_drug = gr.Dropdown(list(prescribing.REQUESTS), value=list(prescribing.REQUESTS)[0], label="Medicine you are thinking of", min_width=300)
+                    with gr.Row():
+                        rx_meds = gr.Dropdown(prescribing.MEDS, value=[], multiselect=True, label="What do they already take?", min_width=300)
+                        rx_all = gr.Dropdown(list(prescribing.ALLERGIES), value=prescribing.UNKNOWN, label="Allergies", min_width=300)
+                    gr.Markdown("Age, frailty and the newest kidney result come from this practice's invented record. "
+                                "Anything the patient wrote in a check-in is read for warning signs. The patient must have allowed this sharing.")
+                    rx_ask = gr.Button("🩺  Ask the virtual team about this patient", variant="primary")
+                rx_top = gr.HTML()
+                rx_room = gr.HTML(prescribing.room(None))
+                with gr.Accordion("Why? Every reason, with its rule and source", open=False):
+                    rx_why = gr.HTML()
+                gr.Markdown("### Your decision")
+                rx_dec = gr.Radio([], label="The clinician decides")
+                rx_ack = gr.Checkbox(label="I have read the cautions")
+                with gr.Row():
+                    rx_id = gr.Textbox(label="Your initials", max_length=20, min_width=200, scale=1)
+                    rx_chg = gr.Textbox(label="Your changes, if any", max_length=300, min_width=260, scale=2)
+                    rx_rsn = gr.Textbox(label="Reason (needed to override)", max_length=300, min_width=260, scale=2)
+                rx_ok = gr.Button("✍️  Record my decision", variant="primary")
+                rx_done = gr.HTML()
+                gr.Markdown(f"Want to question each expert or see the prescription ledger? The [full VirtualMDT-Rx app]({VIRTUALMDT_URL}) has these; it can take a minute to wake up.")
             with gr.Tab("Health trends", id="trd"):
                 gr.Markdown("### Which health problems keep coming back?\nReal, published figures for Alwoodley Medical Centre in North Leeds, "
                             "compared with Leeds, West Yorkshire and England. They count whole populations, never single patients, and have "
@@ -560,6 +642,14 @@ def build() -> gr.Blocks:
         rg_forget.click(rg_delete, [ck_state, rg_who], rg)
         chk_tab.select(ck_start, [ck_state, ck_who], ck)             # and the other way round
         at_go.click(run_attack, at_pick, at_out)
+        rx_out = [rx_res, rx_top, rx_room, rx_why, rx_dec, rx_ack, rx_chg, rx_rsn, rx_done]
+        rx_tab.select(rx_people, [ck_state, rx_who], [ck_state, rx_who])
+        rx_src.change(lambda x: (gr.update(visible=x.startswith("An")), gr.update(visible=not x.startswith("An")), *RX_BLANK), rx_src, [rx_a, rx_b, *rx_out])
+        for box in (rx_ex, rx_who, rx_drug, rx_meds, rx_all):       # an old answer must never sit under a new question
+            box.input(lambda: RX_BLANK, None, rx_out)
+        rx_go.click(rx_example, rx_ex, rx_out)
+        rx_ask.click(rx_practice, [ck_state, rx_who, rx_drug, rx_meds, rx_all], [ck_state, *rx_out])
+        rx_ok.click(rx_sign, [rx_res, rx_log, rx_dec, rx_id, rx_ack, rx_chg, rx_rsn], [rx_log, rx_done])
         ck_write.click(ck_write_to, [ck_state, ck_who, ck_pick, ck_note], [*ck, ck_note])
         ck_close.click(ck_record, [ck_state, ck_who, ck_pick, ck_out], [*ck, ck_out])
         tr_pick.change(trends.explore, [tr_pick, tr_for], tr_card)

@@ -8,6 +8,6 @@ Modules in this version:
   M3  two-way check-ins: the patient answers, fixed safety rules sort the answer, the surgery acts
   M9  patient sovereignty: choices signed by the patient on a demonstration blockchain
   M10 the app judged by the author's trust model V-EGRCSPbyD, with live attacks
-Later versions add the VirtualMDT-Rx handover (M4) and reports (M5).
+The VirtualMDT-Rx team (M4) runs inside the app. Later versions add reports (M5).
 """
-__version__ = "0.5.0"
+__version__ = "0.6.0"

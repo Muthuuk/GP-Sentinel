@@ -1,95 +1,137 @@
 WEBVTT
 
-00:00.350 --> 00:04.444
-Welcome to GP-Sentinel, an AI agent helper for GP surgeries.
+00:00.350 --> 00:04.888
+Welcome to GP-Sentinel, a helper for GP surgeries and their patients.
 
-00:04.444 --> 00:09.017
-This short tour shows you what it does, using an invented practice.
+00:05.038 --> 00:10.503
+This tour shows what is new in version 0.6, using invented patients.
 
-00:09.817 --> 00:14.679
+00:11.317 --> 00:16.645
 When you open the app, read the notice, tick the box, and press Accept and continue.
 
-00:14.679 --> 00:18.383
+00:16.795 --> 00:21.177
 It is a research prototype, so never enter real patient details.
 
-00:19.183 --> 00:21.579
-The home page has seven large buttons.
+00:21.983 --> 00:24.156
+The home page has nine large buttons.
 
-00:21.579 --> 00:23.659
-We will start with the first one:
+00:24.306 --> 00:26.121
+Let us look at each part in turn.
 
-00:23.659 --> 00:24.983
-Health results in 3D.
+00:26.950 --> 00:29.805
+Health results shows an invented patient in 3D.
 
-00:25.783 --> 00:27.952
-Choose an example patient from the list.
-
-00:27.952 --> 00:33.917
-The summary tells you, in plain English, which results are outside the usual range, and how they have changed.
-
-00:34.717 --> 00:36.571
-Here is the same patient in 3D.
-
-00:36.571 --> 00:39.502
-Each organ takes the colour of its newest result.
-
-00:39.502 --> 00:44.167
+00:29.955 --> 00:35.150
 Green is in the usual range, amber is outside it, and red needs prompt review.
 
-00:44.167 --> 00:45.483
-Drag to turn the body.
+00:35.300 --> 00:37.680
+Press a result to see what the test means.
 
-00:46.283 --> 00:48.957
-Press any result, and the matching organ glows.
+00:38.483 --> 00:41.304
+The flu tracker drafts invitations each week.
 
-00:48.957 --> 00:51.517
-A short note explains what the test measures.
+00:41.454 --> 00:44.868
+No message goes out until a member of staff says yes.
 
-00:52.317 --> 00:54.820
-Below the body, every test has its own graph.
+00:45.683 --> 00:48.569
+The cards compare each group with last season.
 
-00:54.820 --> 00:59.883
-The green band is the usual range, so you can see at a glance whether a result is drifting.
+00:49.383 --> 00:53.326
+The registers list the patients who need the closest watch, and say why.
 
-01:00.683 --> 01:02.692
-These towers show the whole practice.
+00:54.150 --> 00:57.911
+Now the biggest change: check-ins between patients and the surgery.
 
-01:02.692 --> 01:06.817
-A taller tower means more patients in that age group have a result to check.
+00:58.061 --> 01:01.515
+On the surgery side, staff approve and send the messages.
 
-01:07.617 --> 01:08.810
-Next, the flu tracker.
+01:02.317 --> 01:06.193
+On the patient side, press one of three buttons, or write how you feel.
 
-01:08.810 --> 01:12.876
-Move the practice clock forward a week, and the app drafts the invitations.
+01:06.343 --> 01:08.943
+This patient writes: my chest feels tight.
 
-01:12.876 --> 01:15.750
-Nothing goes out until a member of staff approves it.
+01:09.750 --> 01:13.257
+The reply comes at once: call 999 now.
 
-01:16.550 --> 01:21.876
-The 3D cards show how many people in each group have been vaccinated, compared with last season.
+01:13.407 --> 01:17.307
+Fixed safety rules decide this, with no AI in this version.
 
-01:21.876 --> 01:24.817
-Point at a card to turn it round and see the numbers.
+01:18.117 --> 01:23.004
+The app alerts the duty GP, and the most urgent patient is always first on the list.
 
-01:25.617 --> 01:30.983
-The practice registers list the patients who need the closest watch, with the reason next to each name.
+01:23.817 --> 01:26.931
+The GP can write back, and records what happened.
 
-01:31.783 --> 01:39.645
-For a question about medicines, one button opens VirtualMDT-Rx, where a virtual team of experts checks a draft prescription.
+01:27.081 --> 01:29.546
+Only a member of staff can close a case.
 
-01:39.645 --> 01:41.483
-The clinician always decides.
+01:30.350 --> 01:33.169
+Patients decide who may use their information.
 
-01:42.283 --> 01:49.383
-The governance page lists the hazards we have planned for, how each one is controlled, or will be, and which tests check the safety rules.
+01:33.319 --> 01:36.349
+They choose what to allow, then sign and save.
 
-01:50.183 --> 01:51.432
+01:36.499 --> 01:39.212
+If you have not agreed, the app blocks the sharing.
+
+01:40.017 --> 01:45.054
+Each choice is signed with the patient's own digital key, and added to a blockchain.
+
+01:45.204 --> 01:51.324
+The patient, the surgery and an independent guardian each keep a copy, so nobody can change it alone.
+
+01:51.474 --> 01:53.656
+It holds no names and no messages.
+
+01:53.806 --> 01:57.155
+In this demo, all three copies are inside one app.
+
+01:57.983 --> 02:00.862
+Health trends uses real, published figures.
+
+02:01.012 --> 02:05.671
+It compares one practice in North Leeds with Leeds, West Yorkshire and England.
+
+02:06.483 --> 02:10.650
+Choose a condition, and read about it as a patient or as a GP.
+
+02:11.483 --> 02:17.540
+The app is judged by our trust model, which covers seven areas, from validation to privacy.
+
+02:17.690 --> 02:22.698
+It scores 34 out of 100, because essential safeguards are still missing.
+
+02:22.848 --> 02:26.121
+So it is not ready for real patients, and it says so.
+
+02:26.950 --> 02:28.761
+You can also try to attack it.
+
+02:28.911 --> 02:33.646
+Here, someone tries to change a patient's choice in secret, and is stopped.
+
+02:34.450 --> 02:40.347
+For a medicines question, ask the virtual team. It now works inside this app, so there is no waiting.
+
+02:41.150 --> 02:48.161
+Here, the medicine is not safe for this patient's kidneys, so the team says stop, and suggests a safer option.
+
+02:48.311 --> 02:50.354
+Press an expert to read the reason.
+
+02:51.183 --> 02:55.732
+The team never prescribes. The clinician decides, and the decision is recorded.
+
+02:56.550 --> 03:00.460
+The governance page lists each hazard, and how it is controlled.
+
+03:01.283 --> 03:02.806
 That is GP-Sentinel.
 
-01:51.432 --> 01:56.114
-Fixed rules come first, the AI comes second, and a person always signs off.
+03:02.956 --> 03:07.567
+Fixed rules do the sorting, patients choose, and staff make every decision.
 
-01:56.114 --> 01:57.550
+03:07.717 --> 03:08.900
 Thank you for watching.
 

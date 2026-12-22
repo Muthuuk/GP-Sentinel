@@ -107,11 +107,11 @@ def table() -> pd.DataFrame:
 
 # The trust model applied to every part of the app: what protects the patient there, and the test behind it.
 EVERYWHERE = pd.DataFrame([
-    ("Validation", "Edges of every range tested", "Season rules tested on examples", "Emergency words and 'no' tested", "Figures checked against their own counts"),
-    ("Ethics", "No colours for children or pregnant patients", "A 'no' is final", "The patient chooses; nobody is left out for having no phone", "Says a higher figure is not worse care"),
-    ("Governance", "Sign-off warning shown", "Staff approve every batch", "Only staff close a case, with a reason", "Source and date on every figure"),
-    ("Risk", "Red results need prompt review", "At most two reminders", "Unknown words go to a person", "Warns when weekly figures are old"),
-    ("Compliance", "Not a medical device notice", "Dated national rules", "Notice and choice before sharing", "Open Government Licence shown"),
-    ("Security", "Input checked; pictures come from this app only", "Audit log that shows changes", "Signed blockchain record; flood limit", "Outside data checked before use"),
-    ("Privacy", "Invented patients", "Home visits kept off messages", "No names or health details on the chain", "Whole populations only"),
-], columns=["trust dimension", "Health results", "Flu tracker", "Check-ins", "Health trends"])
+    ("Validation", "Edges of every range tested", "Season rules tested on examples", "Emergency words and 'no' tested", "Figures checked against their own counts", "52 example cases with a known right answer"),
+    ("Ethics", "No colours for children or pregnant patients", "A 'no' is final", "The patient chooses; nobody is left out for having no phone", "Says a higher figure is not worse care", "The team advises; it never prescribes"),
+    ("Governance", "Sign-off warning shown", "Staff approve every batch", "Only staff close a case, with a reason", "Source and date on every figure", "A named clinician decides; an override needs a reason"),
+    ("Risk", "Red results need prompt review", "At most two reminders", "Unknown words go to a person", "Warns when weekly figures are old", "A second safety check runs separately"),
+    ("Compliance", "Not a medical device notice", "Dated national rules", "Notice and choice before sharing", "Open Government Licence shown", "Every reason shows its rule and source"),
+    ("Security", "Input checked; pictures come from this app only", "Audit log that shows changes", "Signed blockchain record; flood limit", "Outside data checked before use", "Runs inside this app; nothing goes on the internet"),
+    ("Privacy", "Invented patients", "Home visits kept off messages", "No names or health details on the chain", "Whole populations only", "Asked only if the patient allowed it"),
+], columns=["trust dimension", "Health results", "Flu tracker", "Check-ins", "Health trends", "Prescription"])

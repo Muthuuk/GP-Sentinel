@@ -1,7 +1,11 @@
 """Verification side of the V model. Each test name is listed in gpsentinel/trace.py."""
+import copy
 from datetime import date, timedelta
 
 import pytest
+
+from vmdt.audit import AuditLog as TeamLog
+from vmdt.cases import SUITE
 
 from gpsentinel import flu_rules
 from gpsentinel.audit import AuditLog
@@ -10,7 +14,7 @@ from gpsentinel.flu_rules import cohort_for, table_warning
 from gpsentinel.flu_tracker import DECLINED, HOME, INVITED, PHONE, REMINDED1, REMINDED2, FluSeason
 from gpsentinel.registers import vulnerable_tier
 from gpsentinel.synthetic import practice
-from gpsentinel import attacks, checkins, results, sovereignty as sov, trends, trust, view3d
+from gpsentinel import attacks, checkins, prescribing, results, sovereignty as sov, trends, trust, view3d
 from gpsentinel.results import ACT, OK, WATCH
 
 
@@ -424,3 +428,61 @@ def test_trust_score_is_honest():
     assert 0 < total < 100 and [d["key"] for d in dims] == list("VEGRCSP")
     assert trust.band(75)[1].endswith("High") and trust.band(74)[1].endswith("Developing") and trust.band(49)[1].endswith("Low")
     assert "Not ready for real patients" in trust.score_card() and trust.essential_gaps()
+
+
+# ------------------------------------------------------------------ prescription with the virtual team
+@pytest.mark.parametrize("ref", [c[0].ref for c in SUITE])
+def test_team_suite(ref):
+    p, expected, must, not_red = next(c for c in SUITE if c[0].ref == ref)
+    r = prescribing.run_case(copy.deepcopy(p))
+    assert r.outcome == expected and set(must) <= {f.code for f in r.findings}
+    assert not set(not_red) & {f.code for f in r.findings if f.level == "RED"}
+
+
+def test_team_never_prescribes():
+    for name in prescribing.EXAMPLES:
+        r, log = prescribing.ask_example(name), TeamLog()
+        stop = r.outcome in ("RED", "HARD_STOP")
+        assert (r.draft is None) == stop
+        assert ("APPROVE" in [k for _, k in prescribing.decisions(r)]) == (not stop)
+        assert not prescribing.sign_off(r, "APPROVE", "", "clinician", log)[0]                    # nobody named
+        assert not stop or not prescribing.sign_off(r, "APPROVE", "MR", "clinician", log)[0]      # nothing to approve
+        assert not stop or not prescribing.sign_off(r, "OVERRIDE", "MR", "clinician", log, reason="because")[0]
+        ok, _, rec = prescribing.sign_off(r, "REJECT", "MR", "clinician", log)
+        assert ok and "MR" not in (rec["clinician"], rec["patient"]) and log.verify()
+
+
+def test_team_missing_facts():
+    p = person(age=80, sex="F")
+    ask = lambda meds, allergy=prescribing.UNKNOWN, words="", drug="Nitrofurantoin for urine infection": prescribing.run_case(prescribing.from_practice(p, drug, meds, allergy, words))
+    assert "blank" in prescribing.missing(p, "Ibuprofen for pain", [], prescribing.UNKNOWN)
+    assert prescribing.missing(p, "Ibuprofen for pain", [prescribing.NO_MEDS, "warfarin"], prescribing.UNKNOWN)
+    assert prescribing.missing(person(age=9), "Ibuprofen for pain", [prescribing.NO_MEDS], prescribing.UNKNOWN)
+    assert "AL-000" in {f.code for f in ask([prescribing.NO_MEDS]).findings}                      # allergies not recorded: a caution
+    assert ask([prescribing.NO_MEDS], words="I have a fever and I am shivering").triage_signals
+    r = prescribing.ask(prescribing.from_practice(p, "Nitrofurantoin for urine infection", [prescribing.NO_MEDS], "No allergies (I have checked)", "I feel feverish"))
+    assert r.outcome == "AMBER" and "warning sign" in r.headline and not prescribing.sign_off(r, "APPROVE", "MR", "clinician", TeamLog())[0]
+    assert ask(["warfarin"], drug="Ibuprofen for pain").outcome == "RED"
+    assert ask([prescribing.NO_MEDS], "Penicillin: severe reaction (anaphylaxis)", drug="Pivmecillinam for urine infection").outcome == "RED"
+    for q in prescribing.REQUESTS:                                                                # every choice on screen is known to the team
+        assert "PH-UNK-001" not in {f.code for f in ask([prescribing.NO_MEDS], drug=q).findings}
+
+
+def test_team_needs_permission():
+    c = checkins.CheckIns(practice())
+    ref = next(x for x in c.rec if c.by_ref[x]["contact"] == "mobile")
+    args = (c, c.by_ref[ref], "Nitrofurantoin for urine infection", [prescribing.NO_MEDS], prescribing.UNKNOWN)
+    before = len(c.rights.history(ref))
+    r, why = prescribing.ask_practice(*args)
+    assert r is None and "not agreed" in why and len(c.rights.history(ref)) == before
+    c.rights.choose(ref, "prescribing", True)
+    r, why = prescribing.ask_practice(*args)
+    assert r and not why and c.rights.history(ref)[-1]["action"] == sov.USED
+    c.rights.choose(ref, "prescribing", False)
+    assert prescribing.ask_practice(*args)[0] is None
+
+
+def test_team_words_are_escaped():
+    c = prescribing.from_practice(person(name="<b>x"), "Ibuprofen for pain", ["warfarin"], prescribing.UNKNOWN, "<script>alert(1)</script> fever")
+    r = prescribing.run_case(c)
+    assert "<script>" not in prescribing.answer(r) + prescribing.room(r) + prescribing.reasons(r)

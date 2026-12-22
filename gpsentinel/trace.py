@@ -36,5 +36,9 @@ REQUIREMENTS = [
     ("R30", "A patient can be forgotten, but not while a reply needs a person", "H15", "test_forget_me"),
     ("R31", "All six demonstration attacks are stopped", "H16", "test_attacks_are_stopped"),
     ("R32", "The trust score follows the published model and every claim has evidence", "all", "test_trust_score_is_honest"),
+    ("R33", "Every VirtualMDT-Rx example case gives its known right answer inside this app", "H17", "test_team_suite"),
+    ("R34", "A stop never comes with a draft; the clinician decides and is recorded", "H17", "test_team_never_prescribes"),
+    ("R35", "A blank is never read as none, and warning signs in the patient's words are caught", "H18", "test_team_missing_facts"),
+    ("R36", "A practice patient's question is asked only with their permission", "H14", "test_team_needs_permission"),
     ("R11", "Acceptance targets T1 to T9 all pass", "all", "test_acceptance_targets"),
 ]
