@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below."
 title: "GP-Sentinel: an AI agent helper for NHS GP surgeries - flu vaccine tracking, vulnerable-patient check-ins and safer prescribing (research demonstrator)"
 type: software
 version: "0.6.0"
-date-released: 2026-12-22
+date-released: 2026-12-29
 license: MIT
 doi: "10.5281/zenodo.25505504"
 repository-code: "https://github.com/Muthuuk/GP-Sentinel"
